@@ -1,5 +1,6 @@
 name: Review rule changes
-# Advisory only: labels and comments on pull requests that change RULES.md.
+# Advisory only: labels and comments when a pull request leaves RULES.md
+# over 32 KiB, Codex's default instruction limit.
 # It never blocks a merge, and it is not a required check.
 on:
   pull_request:
@@ -20,14 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The pull request's merge commit plus its parents, so the base
-          # version of RULES.md is available to compare against.
-          fetch-depth: 2
           persist-credentials: false
-      - name: Label and comment on fixed-rule changes and size
+      - name: Warn when RULES.md is over 32 KiB
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # The checkout is the merge commit; its first parent is the base.
-          BASE: HEAD^1
         run: python3 scripts/pr_check.py
