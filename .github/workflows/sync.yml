@@ -1,0 +1,60 @@
+name: Sync rules
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [rules-proposal]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: shared-rules-distribution
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: vars.RULES_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require configured automation
+        env:
+          APP_ID: ${{ vars.RULES_APP_ID }}
+          APP_KEY: ${{ secrets.RULES_APP_PRIVATE_KEY }}
+        run: test -n "$APP_ID" && test -n "$APP_KEY"
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.RULES_APP_ID }}
+          private-key: ${{ secrets.RULES_APP_PRIVATE_KEY }}
+          owner: stevemanone
+          repositories: |
+            agent-rules
+            Mandarin_App
+            Better-Everyday
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-checks: read
+          permission-statuses: read
+      - run: python3 -m unittest discover -s tests -v
+      - name: Apply proposals and distribute latest rules
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 scripts/sync.py
+      - name: Report setup or run failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'scripts')
+          from sync import report_failure
+          report_failure(RuntimeError('See failed workflow step'))
+          PY
