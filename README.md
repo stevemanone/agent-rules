@@ -1,5 +1,7 @@
 # Shared agent rules
 
+> **Redesign planned (28 Nov 2026):** every agent will read `RULES.md` from this repo directly, and the copy-based distribution described below will be retired. Nothing has changed yet. See [`docs/2026-11-28-rules-sync-review.md`](docs/2026-11-28-rules-sync-review.md) and the open issues before working on rules sync.
+
 `RULES.md` is authoritative. Only Mandarin_App and Better-Everyday receive copies. Project-specific instructions remain in each project's AGENTS.md outside the generated markers. Local Codex and Claude share ~/.codex/AGENTS.md.
 
 ## Editing
