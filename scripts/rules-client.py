@@ -62,7 +62,7 @@ def _refresh(adopt=False):
             subprocess.run(['gh', 'repo', 'clone', SOURCE, d, '--', '--quiet'],
                            check=True, capture_output=True, text=True)
             sha = subprocess.check_output(['git', '-C', d, 'log', '-1', '--format=%H', 'HEAD', '--', 'RULES.md', 'scripts/rules-client.py'], text=True).strip()
-            ancestors = subprocess.check_output(['git', '-C', d, 'log', '--format=%H', sha, '--', 'RULES.md', 'scripts/rules-client.py'], text=True).splitlines()[1:]
+            ancestors = subprocess.check_output(['git', '-C', d, 'log', '--full-history', '--format=%H', sha, '--', 'RULES.md', 'scripts/rules-client.py'], text=True).splitlines()[1:]
             rules = (Path(d) / 'RULES.md').read_text()
             if rules != rules.strip() + '\n' or not rules.startswith('Shared rules version: ') or START in rules or END in rules:
                 raise ValueError('Invalid canonical rules; preserving local copy')

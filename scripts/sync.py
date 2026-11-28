@@ -39,7 +39,7 @@ def revision():
     run('git', 'fetch', 'origin', 'main')
     sha = run('git', 'log', '-1', '--format=%H', 'origin/main', '--', 'RULES.md', 'scripts/rules-client.py')
     rules = source_at(sha)
-    ancestors = run('git', 'log', '--format=%H', sha, '--', 'RULES.md', 'scripts/rules-client.py').splitlines()[1:]
+    ancestors = run('git', 'log', '--full-history', '--format=%H', sha, '--', 'RULES.md', 'scripts/rules-client.py').splitlines()[1:]
     lock = make_lock(sha, rules, ancestors)
     lock['client_sha256'] = digest(subprocess.check_output(['git', 'show', f'{sha}:scripts/rules-client.py'], cwd=ROOT, text=True))
     return sha, rules, lock
@@ -49,6 +49,37 @@ def clone(repo, directory):
     run('gh', 'repo', 'clone', repo, str(directory), '--', '--quiet')
     run('git', 'config', 'user.name', 'Shared rules automation', cwd=directory)
     run('git', 'config', 'user.email', 'rules@users.noreply.github.com', cwd=directory)
+
+
+def valid_retry(repo, pr, expected):
+    """A branch prefix is not authorization. Verify author, scope and exact bytes."""
+    detail = api(f'repos/{repo}/pulls/{pr["number"]}')
+    bot = os.environ.get('RULES_BOT_LOGIN')
+    if not bot or detail['user']['login'] != bot:
+        return False
+    if detail['head']['repo']['full_name'].lower() != repo.lower():
+        return False
+    head = detail['head']['sha']
+    if head != pr['head']['sha'] or detail['base']['ref'] != 'main':
+        return False
+    if detail['changed_files'] > len(expected):
+        return False
+    files = api(f'repos/{repo}/pulls/{pr["number"]}/files?per_page=100')
+    if len(files) != detail['changed_files'] or not {f['filename'] for f in files}.issubset(expected):
+        return False
+    for name, value in expected.items():
+        content = api(f'repos/{repo}/contents/{name}?ref={head}')
+        if content.get('type') != 'file' or content.get('encoding') != 'base64':
+            return False
+        if base64.b64decode(content['content']).decode() != value:
+            return False
+    return True
+
+
+def close_retry(repo, pr):
+    api(f'repos/{repo}/pulls/{pr["number"]}', {'state': 'closed'}, method='PATCH')
+    api(f'repos/{repo}/issues/{pr["number"]}/comments', {'body':
+        'Closed before retry: this branch no longer matches the exact current generated output or expected publisher. A fresh checked delivery will be prepared; no contents from this branch were merged.'})
 
 
 def merge_pr(repo, branch, head, title, body, required_check):
@@ -124,11 +155,15 @@ def distribute():
                     raise ValueError('Generated client was modified; reconcile before distribution')
                 # Retry a previously-created delivery without rebuilding its commit.
                 prior = [p for p in api(f'repos/{repo}/pulls?state=open&per_page=100') if p['head']['ref'].startswith(prefix)]
+                expected = {'AGENTS.md': replace(document, rules), '.rules-sync.json': dump(lock),
+                            'scripts/rules-client.py': client}
                 if prior:
-                    merge_pr(repo, prior[0]['head']['ref'], prior[0]['head']['sha'], 'Update shared agent rules',
-                             f'Distribute authoritative rules from {SOURCE}@{sha}.\n\nUpdate the generated shared section, source lock and refresh client together; preserve project instructions.',
-                             'rules-check')
-                    continue
+                    if valid_retry(repo, prior[0], expected):
+                        merge_pr(repo, prior[0]['head']['ref'], prior[0]['head']['sha'], 'Update shared agent rules',
+                                 f'Distribute authoritative rules from {SOURCE}@{sha}.\n\nUpdate the generated shared section, source lock and refresh client together; preserve project instructions.',
+                                 'rules-check')
+                        continue
+                    close_retry(repo, prior[0])
                 run('git', 'switch', '-c', branch, cwd=target)
                 (target / 'AGENTS.md').write_text(replace(document, rules))
                 (target / '.rules-sync.json').write_text(dump(lock))
@@ -162,15 +197,18 @@ def apply_proposal(repo, file):
     prefix = f'rules-proposal/{ident}/'
     branch = prefix + uuid.uuid4().hex[:10]
     prior = [p for p in api(f'repos/{SOURCE}/pulls?state=open&per_page=100') if p['head']['ref'].startswith(prefix)]
+    receipt_text = dump({'source': repo, 'proposal': file.name, 'sha256': digest(raw)})
     if prior:
-        merge_pr(SOURCE, prior[0]['head']['ref'], prior[0]['head']['sha'], 'Apply proposed shared rule change',
-                 f'Apply {repo}:{file.name} using a three-way merge against {base}.\n\nPreserve independent central edits and record the receipt to prevent replay.', 'rules-check')
-        return
+        if valid_retry(SOURCE, prior[0], {'RULES.md': merged, receipt: receipt_text}):
+            merge_pr(SOURCE, prior[0]['head']['ref'], prior[0]['head']['sha'], 'Apply proposed shared rule change',
+                     f'Apply {repo}:{file.name} using a three-way merge against {base}.\n\nPreserve independent central edits and record the receipt to prevent replay.', 'rules-check')
+            return
+        close_retry(SOURCE, prior[0])
     # Central runner checkout is disposable, never Steve's working tree.
     run('git', 'switch', '-C', branch, 'origin/main')
     (ROOT / 'RULES.md').write_text(merged)
     (ROOT / receipt).parent.mkdir(parents=True, exist_ok=True)
-    (ROOT / receipt).write_text(dump({'source': repo, 'proposal': file.name, 'sha256': digest(raw)}))
+    (ROOT / receipt).write_text(receipt_text)
     commit_and_pr(SOURCE, ROOT, branch, ['RULES.md', receipt],
                   'Apply proposed shared rule change',
                   f'Apply {repo}:{file.name} using a three-way merge against {base}.\n\nPreserve independent central edits and record the receipt to prevent replay.', 'rules-check')

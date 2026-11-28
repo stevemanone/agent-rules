@@ -44,6 +44,7 @@ jobs:
       - name: Apply proposals and distribute latest rules
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          RULES_BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
         run: python3 scripts/sync.py
       - name: Report setup or run failure
         if: failure()
