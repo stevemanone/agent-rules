@@ -2,6 +2,27 @@
 
 > **Redesign planned (28 Nov 2026):** every agent will read `RULES.md` from this repo directly, and the copy-based distribution described below will be retired. Nothing has changed yet. See [`docs/2026-11-28-rules-sync-review.md`](docs/2026-11-28-rules-sync-review.md) and the open issues before working on rules sync.
 
+## Redesign pieces already in this repo (not switched on yet)
+
+These are built and tested, but nothing uses them until the repo is public and the environments are updated (issue #11).
+
+- **`setup/claude.sh`** writes `~/.claude/CLAUDE.md` from `RULES.md`, with a `Rules version: <commit>, <date>` line on top. Claude cloud environment setup script:
+
+  ```
+  curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/claude.sh | bash || true
+  ```
+
+- **`setup/codex.sh`** raises Codex's size limit (`project_doc_max_bytes = 98304` in `~/.codex/config.toml`) and writes `AGENTS.override.md` in the checkout: shared rules first, then the repo's own `AGENTS.md`. The file is listed in `.git/info/exclude`, so it is never committed. Paste the line into both the setup script and the maintenance script of each Codex cloud environment, so a cached container picks up the repo's latest `AGENTS.md`:
+
+  ```
+  curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
+  ```
+
+- Both scripts never fail a session. If the download fails they stay silent while a copy under a week old exists, and print one line otherwise.
+- **`.github/workflows/rules-review.yml`** (`scripts/pr_check.py`) runs only on pull requests that change `RULES.md`. It adds the `fixed rules` label and a comment when the change touches rules about money, contacting people, access or medication, and the `rules over 32 KiB` label when `RULES.md` passes Codex's default limit. It never blocks a merge. The fixed-rule sections and keywords are listed at the top of `scripts/pr_check.py`.
+
+## Current system
+
 `RULES.md` is authoritative. Only Mandarin_App and Better-Everyday receive copies. Project-specific instructions remain in each project's AGENTS.md outside the generated markers. Local Codex and Claude share ~/.codex/AGENTS.md.
 
 ## Editing
