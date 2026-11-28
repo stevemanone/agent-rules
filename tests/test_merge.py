@@ -6,6 +6,24 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import sync
 
 class MergeTest(unittest.TestCase):
+    def test_success_uses_put_and_checked_head(self):
+        head = 'a' * 40
+        def api(path, data=None, method=None):
+            if '/pulls?' in path:
+                return [{'state': 'open', 'head': {'sha': head}, 'number': 1,
+                         'html_url': 'test', 'merged_at': None}]
+            if '/check-runs?' in path:
+                return {'check_runs': [{'name': 'rules-check', 'status': 'completed', 'conclusion': 'success'}]}
+            if path.endswith('/status'):
+                return {'state': 'success', 'statuses': []}
+            self.assertEqual(path, 'repos/repo/pulls/1/merge')
+            self.assertEqual(method, 'PUT')
+            self.assertEqual(data['sha'], head)
+            self.assertEqual(data['commit_message'], 'body')
+            return {'merged': True}
+        with patch.object(sync, 'api', side_effect=api):
+            self.assertEqual(sync.merge_pr('repo', 'branch', head, 'title', 'body', 'rules-check'), 'test')
+
     def test_closed_or_changed_pr_is_not_merged(self):
         for state,head in [('closed','a'*40),('open','b'*40)]:
             pr={'state':state,'head':{'sha':head},'merged_at':None}

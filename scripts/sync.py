@@ -110,7 +110,7 @@ def merge_pr(repo, branch, head, title, body, required_check):
             if not pending and (not statuses['statuses'] or statuses['state'] == 'success'):
                 result = api(f'repos/{repo}/pulls/{pr["number"]}/merge', {
                     'sha': head, 'merge_method': 'merge', 'commit_title': f'Merge pull request #{pr["number"]}: {title}',
-                    'commit_message': body})
+                    'commit_message': body}, method='PUT')
                 if not result.get('merged'):
                     raise ValueError(f'Could not merge {pr["html_url"]}')
                 print(pr['html_url'])
