@@ -19,7 +19,7 @@ These are built and tested, but nothing uses them until the repo is public and t
   ```
 
 - Both scripts never fail a session. If the download fails they stay silent while a copy under a week old exists, and print one line otherwise.
-- **`.github/workflows/rules-review.yml`** (`scripts/pr_check.py`) runs only on pull requests that change `RULES.md`. It adds the `fixed rules` label and a comment when the change touches rules about money, contacting people, access or medication, and the `rules over 32 KiB` label when `RULES.md` passes Codex's default limit. It never blocks a merge. The fixed-rule sections and keywords are listed at the top of `scripts/pr_check.py`.
+- **`.github/workflows/rules-review.yml`** (`scripts/pr_check.py`) runs only on pull requests that change `RULES.md`. It adds the `rules over 32 KiB` label and a comment when `RULES.md` passes Codex's default limit. It never blocks a merge.
 
 ## Current system
 
