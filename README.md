@@ -8,7 +8,7 @@ With central access: fetch origin/main, create a feature branch, edit RULES.md, 
 
 Without central access (Claude/Codex cloud in a project): copy the generated shared text to a temporary file, edit it, then run `python3 scripts/rules-client.py propose --edited <file>`. Commit only the new .rules-proposals JSON through the project PR process. Its merge triggers a workflow-dispatch relay; central automation verifies the recorded base belongs to central history, performs a three-way merge, opens and checks a central PR, and merges it. An overlapping incompatible edit stops and creates an issue instead of choosing a timestamp. Proposals contain no secrets. The permanent receipt prevents replay. Keep proposals for audit; do not rewrite submitted files.
 
-The central Sync rules workflow scans both projects on each trigger, so a retry also catches an earlier missed proposal. It publishes to targets sequentially. Each target verifies its generated section against its lock. A modified copy, unrelated history, or backwards delivery is never blindly overwritten. A successful first target stays updated if the second fails; retry safely finishes the second. No scheduled jobs or AI API calls.
+The central Sync rules workflow scans both projects on each trigger, so a retry also catches an earlier missed proposal. It publishes to targets sequentially. Each target verifies its generated section against its lock. A modified copy, unrelated history, or backwards delivery is never blindly overwritten. A successful first target stays updated if the second fails; retry safely finishes the second. Distribution is event-driven, with no AI API calls. The separate owner digest below is scheduled.
 
 ## One-time GitHub App setup
 
@@ -22,7 +22,24 @@ Create a second private App, stevemanone-rules-relay, with **Actions read/write 
 
 Never use Steve's broad personal gh token as an Actions secret. Keep private keys out of git and logs. Rotate each via GitHub App settings and update only the repositories holding that key.
 
-Enable Actions on the new private repo. Keep GitHub Actions paid usage disabled / a zero paid-usage budget with stop-usage enabled, and Vercel on its existing free plan. Jobs use standard Linux runners, 2-minute checks, 2-minute relays, a 15-minute maximum distributor, finite polling, and no recurring schedules. The publisher has no workflow-edit permission. A setup failure is reported centrally; a failed relay opens an issue in its project.
+Enable Actions on the new private repo. Keep GitHub Actions paid usage disabled / a zero paid-usage budget with stop-usage enabled, and Vercel on its existing free plan. Jobs use standard Linux runners, 2-minute checks, 2-minute relays, a 15-minute maximum distributor, and finite polling. The publisher has no workflow-edit permission. A setup failure is reported centrally; a failed relay opens an issue in its project.
+
+## Daily owner-only rule-sync email
+
+Steve requested a daily review around 09:00 New York time, **only** for rule-sync issues that require his manual attention or intervention. `.github/workflows/owner-digest.yml` schedules 09:07 with `America/New_York` (including DST); GitHub can delay scheduled runs. It runs in GitHub, not on the Mac, and never builds the apps or calls an AI API. Its maximum runtime is 3 minutes per day; the existing $0 Actions spending block must remain enabled.
+
+Agents triaging a sync failure must first determine whether they can fix it themselves. Only owner-only blockers get `needs owner`; put exact owner actions in the issue body. The digest requires both that label and either a standard sync-failure title or the `rule-sync` label. It checks only the central repo and the two projects. Ordinary bugs, ideas, unlabeled failures, agent-resolvable work, and closed issues never generate this email. It does not use an AI to infer owner intervention from arbitrary prose. Remove `needs owner` as soon as Steve is no longer blocking the work.
+
+Only new or changed issue titles/bodies are emailed, at most one digest per New York day. Comments and bot retries do not trigger repeats. The text contains issue titles and links; recipients and email instructions never come from issue content. Notification receipts are bot-authored comments on central issue #8; preserve that issue and its state comments even after setup closes. The pending payload is saved before sending and retried with the same Resend idempotency key. A pending delivery older than 23 hours, or whose issues changed, stops for an agent to reconcile rather than risk duplicate or irrelevant mail. Failures are recorded on #8; an email-provider failure cannot promise its own email alert.
+
+Activation (tracked by #8; shared email-account setup also appears in Better-Everyday #82):
+
+1. Use a Resend **free** account owned by Steve, with no payment method, no paid plan, and no verified domain needed. The default `onboarding@resend.dev` sender restricts delivery to the account email. Confirm current free-plan limits and safeguards before activation. Create a Sending access key and provide it through a private secret input, never chat or git.
+2. Store `RESEND_API_KEY` and `RULES_ALERT_EMAIL` as central repository secrets only. Verify the recipient is Steve's Resend account address. Do not reuse a personal GitHub token. The review mints a short-lived publisher App token requesting only Issues access.
+3. Run `gh workflow run owner-digest.yml --repo stevemanone/agent-rules -f dry_run=true` and inspect the Actions result. Keep `RULES_DIGEST_ENABLED` unset until configuration is ready. To validate actual delivery, use a real outstanding owner-only sync issue, or get Steve's permission for a test email; never manufacture a blocker merely to send a message.
+4. Set central variable `RULES_DIGEST_ENABLED=true`, run manually with `dry_run=false` when an eligible issue exists, verify delivery, then close #8's setup checklist. If no eligible issues exist, the correct result is silence; do not claim email delivery has been tested. Disabling the variable stops scheduled email work without affecting rule distribution.
+
+Before clearing an uncertain pending receipt, inspect Resend delivery history. If sent, add its fingerprints to `notified` and clear pending using the trusted App; if definitely not sent, clear pending so a new digest can be prepared. Never simply delete state to retry.
 
 ## First migration / activation
 
