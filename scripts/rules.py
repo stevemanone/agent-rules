@@ -32,6 +32,10 @@ def replace(document, rules):
 
 
 def validate_rules(rules):
+    if not isinstance(rules, str):
+        raise ValueError('Rules must be text')
+    if rules != rules.strip() + '\n':
+        raise ValueError('Rules must have no outer whitespace and exactly one final newline')
     if START in rules or END in rules or '\x00' in rules:
         raise ValueError('RULES.md must contain rule text, not wrapper markers')
     if not rules.startswith('Shared rules version: ') or len(rules) < 100:

@@ -2,8 +2,6 @@ name: Sync rules
 on:
   push:
     branches: [main]
-  repository_dispatch:
-    types: [rules-proposal]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +25,7 @@ jobs:
           APP_ID: ${{ vars.RULES_APP_ID }}
           APP_KEY: ${{ secrets.RULES_APP_PRIVATE_KEY }}
         run: test -n "$APP_ID" && test -n "$APP_KEY"
-      - uses: actions/create-github-app-token@v3
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: app
         with:
           app-id: ${{ vars.RULES_APP_ID }}

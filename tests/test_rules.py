@@ -36,6 +36,15 @@ class RulesTest(unittest.TestCase):
         self.assertIn('Local:', result)
         self.assertIn('Cloud:', result)
 
+    def test_adjacent_edits_fail_explicitly_not_silently(self):
+        base = BASE + '- Neighbor A: original\n- Neighbor B: original\n'
+        with self.assertRaises(ValueError):
+            three_way(base, base.replace('A: original', 'A: local'), base.replace('B: original', 'B: cloud'))
+
+    def test_noncanonical_text_rejected(self):
+        for text in (BASE.rstrip(), BASE+'\n', ' '+BASE, None, 42):
+            with self.assertRaises(ValueError): validate_rules(text)
+
     def test_conflict_stops(self):
         with self.assertRaises(ValueError):
             three_way(BASE, BASE.replace('Rule 1:', 'Local:'), BASE.replace('Rule 1:', 'Cloud:'))

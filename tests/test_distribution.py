@@ -13,6 +13,7 @@ OLD, NEW = 'a' * 40, 'b' * 40
 class DistributionTest(unittest.TestCase):
     def fake_clone(self, repo, dest):
         dest.mkdir()
+        (dest / 'scripts').mkdir()
         (dest / 'AGENTS.md').write_text('Project-specific text\n' + START + '\n' + RULES + END + '\nTail\n')
         (dest / '.rules-sync.json').write_text(dump(make_lock(OLD, RULES, [])))
 
@@ -28,6 +29,7 @@ class DistributionTest(unittest.TestCase):
              patch.object(sync, 'clone', side_effect=self.fake_clone), \
              patch.object(sync, 'source_at', return_value=RULES), \
              patch.object(sync, 'run'), patch.object(sync, 'api', return_value=[]), \
+             patch.object(sync.subprocess, 'check_output', return_value='client code'), \
              patch.object(sync, 'commit_and_pr', side_effect=commit):
             with self.assertRaises(ValueError):
                 sync.distribute()
