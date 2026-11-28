@@ -45,10 +45,12 @@ def revision():
     return sha, rules, lock
 
 
+# Owner-authorized commits must resolve to the owner on Vercel Hobby.
+# The publisher App remains the authenticated pusher and PR author.
 def clone(repo, directory):
     run('gh', 'repo', 'clone', repo, str(directory), '--', '--quiet')
-    run('git', 'config', 'user.name', 'Shared rules automation', cwd=directory)
-    run('git', 'config', 'user.email', 'rules@users.noreply.github.com', cwd=directory)
+    run('git', 'config', 'user.name', 'Steve Man', cwd=directory)
+    run('git', 'config', 'user.email', 'stevemanone@users.noreply.github.com', cwd=directory)
 
 
 def valid_retry(repo, pr, expected):
@@ -108,7 +110,7 @@ def merge_pr(repo, branch, head, title, body, required_check):
             if not pending and (not statuses['statuses'] or statuses['state'] == 'success'):
                 result = api(f'repos/{repo}/pulls/{pr["number"]}/merge', {
                     'sha': head, 'merge_method': 'merge', 'commit_title': f'Merge pull request #{pr["number"]}: {title}',
-                    'commit_message': body})
+                    'commit_message': body}, method='PUT')
                 if not result.get('merged'):
                     raise ValueError(f'Could not merge {pr["html_url"]}')
                 print(pr['html_url'])
@@ -251,8 +253,8 @@ if __name__ == '__main__':
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         raise SystemExit('Distribution runs in GitHub Actions, never as a Mac background job')
     run('gh', 'auth', 'setup-git')
-    run('git', 'config', 'user.name', 'Shared rules automation')
-    run('git', 'config', 'user.email', 'rules@users.noreply.github.com')
+    run('git', 'config', 'user.name', 'Steve Man')
+    run('git', 'config', 'user.email', 'stevemanone@users.noreply.github.com')
     errors = []
     for operation in (proposals, distribute):
         try:
