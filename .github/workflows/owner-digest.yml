@@ -56,4 +56,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          gh issue reopen 8 --repo stevemanone/agent-rules
           gh issue comment 8 --repo stevemanone/agent-rules --body "Daily rule-sync review failed: $RUN_URL. An agent must inspect the failure and pending notification state before retrying. Do not assume an email was delivered or mark this needs owner unless Steve must intervene."
