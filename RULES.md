@@ -113,6 +113,13 @@ Applies to every reply that follows a request where files, code or config were c
 
 - Leave out test counts and test details, implementation details, assumptions, feature walkthroughs, and step-by-step recaps.
 
+## Resource impact
+
+- When an update draws on a finite, measurable allowance (a hard cap, or a quota that resets, such as monthly CI minutes, storage or AI API credit), the wrap-up and the pull request description give one overall score: 🟢 minimal, 🟠 notable, 🔴 large. Omit it when no such allowance is touched.
+- The score is a judgement call. Weigh recurring or growing usage over one-off costs and say which it is. Weigh more heavily an allowance that other projects also draw on, without researching every user of it.
+- 🟢 gets one short sentence. 🟠 and 🔴 explain the cause and, where possible, suggest changes that would lower it.
+- Always flag usage likely to be far larger than someone would expect, and why.
+
 ## Offering to do next steps
 
 - When a task involves a website (for example filling out a form, or signing in to a dashboard and changing a setting), the agent starts and does the browser work itself, in whatever browser it has. It never just tells the user to go and do it. When it hits something only the user can do (a password, a 2FA code, a payment, a CAPTCHA), it stops at that point, asks for exactly that, then carries on.
