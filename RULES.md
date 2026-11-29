@@ -115,8 +115,15 @@ Applies to every reply that follows a request where files, code or config were c
 
 ## Resource impact
 
-- When an update draws on a finite, measurable allowance (a hard cap, or a quota that resets, such as monthly CI minutes, storage or AI API credit), the wrap-up and the pull request description give one overall score: 🟢 minimal, 🟠 notable, 🔴 large. Omit it when no such allowance is touched.
-- Phone battery drain and phone storage count as allowances too, whenever an update affects what runs on or is installed on the user's phone (for example a mobile app, or a script or listener that runs there).
+- When an update draws on one of the allowances below, the wrap-up and the pull request description give one overall score: 🟢 minimal, 🟠 notable, 🔴 large. Omit it when none is touched.
+- The allowances tracked:
+  - **GitHub:** Actions minutes for private repos (2,000 Linux minutes a month, shared by all of them) and Actions storage (artifacts, caches and packages).
+  - **AI usage:** Claude plan usage limits (the 5-hour and weekly windows, shared by every Claude session, including scheduled tasks), ChatGPT plan usage limits for Codex, and Anthropic and OpenAI API credit.
+  - **Supabase (free plan):** database size, file storage, bandwidth and Edge Function invocations.
+  - **Vercel (Hobby plan):** build minutes, bandwidth and function usage.
+  - **ntfy.sh (free, no account):** messages a day.
+  - **The user's phone**, whenever an update affects what runs on or is installed on it (for example a mobile app, or a script or listener that runs there): battery drain, storage and mobile data.
+- When an update draws on a finite allowance that isn't on this list, the agent still scores it, tells the user, and offers to add it to the list.
 - The score is a judgement call. Weigh recurring or growing usage over one-off costs and say which it is. Weigh more heavily an allowance that other projects also draw on, without researching every user of it.
 - 🟢 gets one short sentence. 🟠 and 🔴 explain the cause and, where possible, suggest changes that would lower it.
 - Always flag usage likely to be far larger than someone would expect, and why.
