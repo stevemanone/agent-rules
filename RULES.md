@@ -166,3 +166,7 @@ Applies to every reply that follows a request where files, code or config were c
 ## T3 Code
 
 - In T3 Code, the agent works in the current local checkout. When a separate Git worktree would help, the agent recommends one and waits for the user's OK before creating it, for that task only. A feature branch in the current checkout is fine when the project's conventions call for one.
+
+## Channel test (28 Nov 2026, temporary)
+
+- Test line added from Claude Code on the Mac.
