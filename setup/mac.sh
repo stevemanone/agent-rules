@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Mac only. Run by the Claude Code and Codex SessionStart hooks right after
-# they pull ~/agent-rules:
+# Mac only. Run by the Claude Code SessionStart hook right after
+# it pulls ~/agent-rules:
 #   git -C ~/agent-rules pull -q --ff-only >/dev/null 2>&1; bash ~/agent-rules/setup/mac.sh >/dev/null 2>&1; exit 0
 #
-# It writes two files from the local clone:
+# It writes two files from the local clone (Codex has no hook of its own here,
+# so its copy is refreshed whenever a Claude session starts):
 #   ~/.claude/rules-version.md  the "Rules version" line. ~/.claude/CLAUDE.md
 #                               imports it, followed by ~/agent-rules/RULES.md.
 #   ~/.codex/AGENTS.md          the "Rules version" line plus RULES.md, because
