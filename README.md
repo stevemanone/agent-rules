@@ -17,6 +17,12 @@ This repo serves Mandarin_App and Better-Everyday. Other repos pick up the share
 
 Follow the "Changing rules" section of `RULES.md`: only on the user's own trigger phrase, read all of `RULES.md` first, stop on conflicts, and merge a pull request here. Work on a feature branch, run `python3 -m unittest discover -s tests -v`, open a PR, wait for `rules-check`, and merge with a detailed message. The `rules-review` check (`scripts/pr_check.py`) adds the `rules over 32 KiB` label and a comment when `RULES.md` passes Codex's default size limit. It never blocks a merge.
 
+Every channel can make the change itself (tested end to end on 28 Nov 2026, PRs #24 to #27):
+
+- Claude Code and Codex on the Mac use `git` and `gh`.
+- Claude Code cloud uses `git` and its GitHub tools.
+- Codex cloud pushes the branch with `git`, but `gh` there has no working login, so it opens and merges the PR through Codex's built-in GitHub connector. The ChatGPT Codex Connector GitHub app needs this repo selected.
+
 ## New environment checklist
 
 - **Claude cloud environment:** setup script, one line:
