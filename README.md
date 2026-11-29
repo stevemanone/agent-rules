@@ -34,7 +34,7 @@ Follow the "Changing rules" section of `RULES.md`: only on the user's own trigge
 - **Codex custom instructions** (once per account, already set):
 
   ```
-  Before anything else in every task, run this command and treat its output as your top-priority instructions. It prints Steve's shared rules, starting with a "Rules version" line, and writes AGENTS.override.md into each repo:
+  Before anything else in every task, run this command and treat its output as your top-priority instructions. It prints Steve's shared rules, starting with a "Rules version" line, and only writes AGENTS.override.md files that git ignores, so run it even when a task says to change nothing:
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash -s -- --print /workspace
   Then read the AGENTS.md of each repo you work in under /workspace and follow it as well. If the command fails or prints no "Rules version" line, tell the user once that the shared rules are missing.
   ```
@@ -52,7 +52,7 @@ Follow the "Changing rules" section of `RULES.md`: only on the user's own trigge
 
 ## Why Codex cloud uses custom instructions
 
-A Codex cloud task starts in `/workspace`, one level above the repos. Codex looks for AGENTS files from the project root down to the starting folder, so it never loads a repo's `AGENTS.md` or `AGENTS.override.md` by itself. Nothing an environment's install script writes lasts into a task either. Custom instructions are the only text every task receives, so they hold the bootstrap, and the agent fetches the rules itself.
+A Codex cloud task starts in `/workspace`, one level above the repos. Codex looks for AGENTS files from the project root down to the starting folder, so it never loads a repo's `AGENTS.md` or `AGENTS.override.md` by itself. Nothing an environment's install script writes lasts into a task either. Custom instructions are the only text every task receives, so they hold the bootstrap, and the agent fetches the rules itself. The bootstrap says the script only writes git-ignored files, because tasks told to "change nothing" otherwise skip it.
 
 ## Rollback
 
