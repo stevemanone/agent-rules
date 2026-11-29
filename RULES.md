@@ -149,13 +149,37 @@ Applies to every reply that follows a request where files, code or config were c
 
 - Every commit, merges included, gets a detailed message: a summary line, then a body that explains what changed and why, grouped by area. Never a bare one-line message. For merges, write the message to a file and use `git merge --no-ff -F <file>` (`git merge` doesn't accept `-F -`).
 
+## Shipping code
+
+- After every turn that changes code or config, the agent ships it without being asked: it branches off the latest `main` (never committing on `main`), runs the repo's checks, commits, pushes, opens a pull request, waits for the pull request's checks to pass, and merges it with a merge commit. It never merges with a failing check. When a check can't run where the agent is (for example no Android SDK in a cloud session), it relies on the pull request's checks and says so.
+
+- The agent always commits and pushes, whether the reply will be `✅ Done` or `🚨 INCOMPLETE`, so no code exists only on one machine or in one session.
+
+- It decides `✅ Done` or `🚨 INCOMPLETE` before merging, and merges only on `✅ Done`. On `🚨 INCOMPLETE` the branch stays pushed and unmerged, and the issue says so, as the `🚨 INCOMPLETE` rule above describes.
+
+- It asks the user before merging a change that deletes or could lose the user's data, could cost money, adds or changes access, or can't easily be undone. A repo's `AGENTS.md` can add to this list.
+
+- On the Mac, after merging, it brings the local `main` checkout up to date with `git pull --ff-only`.
+
+- Codex cloud, whose `gh` has no login, opens and merges pull requests through Codex's GitHub connector. If it can't see a pull request's checks there, it pushes the branch and hands the merge to the user.
+
+- This rule counts as the user asking for the pull request and the merge.
+
+## Repo instructions and docs
+
+- A repo's `AGENTS.md` holds only rules, the project-facts block and an index of `docs/`. New project knowledge goes in the matching `docs/` file (a new file gets a line in the index). When a change makes a doc wrong, the agent updates the doc in the same pull request.
+
+- The project-facts block lists the repo's check commands and anything special about shipping, such as a merge deploying the live app.
+
 ## New projects
 
 - When the user asks for a new repo, the agent works through every step below. When it can't do a step itself (no browser, or no rights to create GitHub repos), it hands that step to the user, marked 👨, with exact instructions, then checks it where it can. The exact setup lines are in the README of `stevemanone/agent-rules`.
 
 - **The GitHub repo.** On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`. Codex cloud asks the user to start a task in the new repo's environment.
 
-- **Files.** The agent adds an `AGENTS.md` containing the line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing." and a `CLAUDE.md` containing `@AGENTS.md`.
+- **Files.** The agent starts `AGENTS.md` from `templates/AGENTS.md` in `stevemanone/agent-rules` (on the Mac `~/agent-rules/templates/`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/templates/AGENTS.md). It keeps the template's line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing.", fills in the project-facts block, creates `docs/architecture.md` from `templates/docs/architecture.md`, and adds a `CLAUDE.md` containing `@AGENTS.md`.
+
+- **Native mobile app.** If the user says it is one, the agent also follows "Native mobile apps" below.
 
 - **GitHub apps.** The repo is selected in the Claude GitHub App (github.com/apps/claude/installations/select_target) and in the ChatGPT Codex Connector app, wherever either one is installed on selected repos only.
 
@@ -164,6 +188,10 @@ Applies to every reply that follows a request where files, code or config were c
 - **Claude Code cloud.** The Default environment already loads the rules. Any other environment the repo uses needs the shared-rules setup line in its setup script.
 
 - At the end, the agent lists each step as done or handed to the user.
+
+## Native mobile apps
+
+- When the user says a repo is, or is becoming, a native mobile app (one installed as an APK or app-store build, including a wrapped web app), the agent adds this line to the repo's `AGENTS.md` and sets up what that file describes, without being asked separately: "This is a native mobile app: follow `modules/mobile-builds.md` in `stevemanone/agent-rules` (on the Mac `~/agent-rules/modules/mobile-builds.md`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/modules/mobile-builds.md)."
 
 ## The user's phone
 
