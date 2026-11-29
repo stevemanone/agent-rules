@@ -12,6 +12,14 @@
 #   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
 #
 # To cover other checkouts, pass their paths: ... | bash -s -- /path/one /path/two
+# A path that isn't a git checkout covers the checkouts directly inside it, so
+# `/workspace` covers every repo of a Codex cloud task.
+#
+# --print also writes the stamped shared rules to stdout. Codex cloud tasks
+# start in /workspace, above the repos, so they never load a repo's AGENTS.md
+# or AGENTS.override.md by themselves. The Codex custom instructions in ChatGPT
+# settings tell every task to run this with --print first (see README.md):
+#   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash -s -- --print /workspace
 #
 # It never fails the session. If the download fails it stays silent while a
 # copy under a week old exists, and prints one line otherwise.
@@ -72,11 +80,18 @@ raise_limit() {
   } > "$CONFIG.new" && mv -f "$CONFIG.new" "$CONFIG"
 }
 
-# Builds AGENTS.override.md in the git checkout that contains $1.
+# Builds AGENTS.override.md in the git checkout that contains $1. When $1 isn't
+# in a checkout, does so for each checkout directly inside it.
 build_override() {
-  local root exclude
+  local root exclude child found=""
   root="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || {
-    echo "Shared rules: $1 is not a git checkout, so no $OVERRIDE was written." >&2
+    for child in "$1"/*/; do
+      if [ -e "$child.git" ]; then
+        found=1
+        build_override "${child%/}"
+      fi
+    done
+    [ -n "$found" ] || echo "Shared rules: $1 is not a git checkout and has none inside it, so no $OVERRIDE was written." >&2
     return 0
   }
   if git -C "$root" ls-files --error-unmatch "$OVERRIDE" >/dev/null 2>&1; then
@@ -96,6 +111,12 @@ build_override() {
   mkdir -p "$(dirname "$exclude")"
   grep -qxF "/$OVERRIDE" "$exclude" 2>/dev/null || printf '/%s\n' "$OVERRIDE" >> "$exclude"
 }
+
+PRINT=""
+if [ "${1:-}" = "--print" ]; then
+  PRINT=1
+  shift
+fi
 
 mkdir -p "$CODEX_DIR" 2>/dev/null
 raise_limit || echo "Shared rules: could not raise the Codex size limit in $CONFIG." >&2
@@ -118,4 +139,5 @@ fi
 for dir in "$@"; do
   build_override "$dir"
 done
+[ -z "$PRINT" ] || cat "$CACHE"
 exit 0
