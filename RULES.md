@@ -151,9 +151,19 @@ Applies to every reply that follows a request where files, code or config were c
 
 ## New projects
 
-- When the agent creates a repo, it adds an `AGENTS.md` containing the line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing." and a `CLAUDE.md` containing `@AGENTS.md`.
+- When the user asks for a new repo, the agent works through every step below. When it can't do a step itself (no browser, or no rights to create GitHub repos), it hands that step to the user, marked 👨, with exact instructions, then checks it where it can. The exact setup lines are in the README of `stevemanone/agent-rules`.
 
-- It also adds the shared-rules setup line, from the README of `stevemanone/agent-rules`, to the repo's Codex cloud environment at chatgpt.com/codex.
+- **The GitHub repo.** On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`. Codex cloud asks the user to start a task in the new repo's environment.
+
+- **Files.** The agent adds an `AGENTS.md` containing the line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing." and a `CLAUDE.md` containing `@AGENTS.md`.
+
+- **GitHub apps.** The repo is selected in the Claude GitHub App (github.com/apps/claude/installations/select_target) and in the ChatGPT Codex Connector app, wherever either one is installed on selected repos only.
+
+- **Codex cloud environment** (chatgpt.com → Settings → Codex Cloud): one for the repo, with public internet access on and the shared-rules setup line as its install script.
+
+- **Claude Code cloud.** The Default environment already loads the rules. Any other environment the repo uses needs the shared-rules setup line in its setup script.
+
+- At the end, the agent lists each step as done or handed to the user.
 
 ## The user's phone
 
