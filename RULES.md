@@ -161,7 +161,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - On the Mac, after merging, it brings the local `main` checkout up to date with `git pull --ff-only`.
 
-- Codex cloud, whose `gh` has no login, opens and merges pull requests through Codex's GitHub connector. If it can't see a pull request's checks there, it pushes the branch and hands the merge to the user.
+- Codex cloud, whose `gh` has no login, opens pull requests, reads their checks and merges them through Codex's GitHub connector.
 
 - This rule counts as the user asking for the pull request and the merge.
 
