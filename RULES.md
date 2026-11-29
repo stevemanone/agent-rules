@@ -170,3 +170,4 @@ Applies to every reply that follows a request where files, code or config were c
 ## Channel test (28 Nov 2026, temporary)
 
 - Test line added from Claude Code on the Mac.
+- Test line added from Codex on the Mac.
