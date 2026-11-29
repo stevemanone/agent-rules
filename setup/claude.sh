@@ -13,8 +13,9 @@
 # with rules from an earlier session. The setup run therefore also adds a
 # SessionStart hook to ~/.claude/settings.json that runs this script with
 # --hook. That mode prints nothing while the loaded copy is current. When
-# RULES.md has changed since, it prints the current rules, which Claude adds
-# to the session in place of the stale copy.
+# RULES.md has changed since, it rewrites ~/.claude/CLAUDE.md and prints a
+# one-line notice. In Claude cloud the instructions load after the hook, so
+# the session gets the new file; elsewhere the notice says to read it.
 #
 # Overrides, used by the tests:
 #   AGENT_RULES_SOURCE  git URL or path of the rules repo
@@ -88,9 +89,11 @@ if [ "${1:-}" = "--hook" ]; then
   # Compare everything below the version line, so commits that don't touch
   # RULES.md stay silent.
   if fetch_rules "$tmp" && ! cmp -s <(tail -n +2 "$tmp") <(tail -n +2 "$TARGET" 2>/dev/null); then
-    printf "Steve's shared rules changed after this environment's setup was cached. This current version replaces the copy loaded at session start:\n\n"
-    cat "$tmp"
-    mv -f "$tmp" "$TARGET" 2>/dev/null || rm -f "$tmp"
+    mv -f "$tmp" "$TARGET" 2>/dev/null || { rm -f "$tmp"; exit 0; }
+    # Hook output is cut to a few KB, so point at the refreshed file instead
+    # of printing the rules.
+    printf "Steve's shared rules changed after this environment's setup was cached. %s now holds the current version (%s). If the \"Rules version\" line in your loaded instructions differs, read that file now and follow it instead.\n" \
+      "$TARGET" "$(sed -n '1s/^Rules version: //p' "$TARGET")"
   else
     rm -f "$tmp"
   fi

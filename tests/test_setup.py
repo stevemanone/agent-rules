@@ -109,8 +109,9 @@ class SetupTest(unittest.TestCase):
         (self.source / 'RULES.md').write_text(RULES + '- Rule two.\n')
         git(self.source, 'commit', '-qam', 'more rules')
         output = self.run_script('claude.sh', '--hook')
-        self.assertIn('replaces the copy loaded at session start', output)
-        self.assertIn('- Rule two.', output)
+        self.assertIn('now holds the current version', output)
+        self.assertNotIn('- Rule', output)
+        self.assertEqual(len(output.splitlines()), 1)
         self.assertIn('- Rule two.', (self.home / '.claude' / 'CLAUDE.md').read_text())
         self.assertEqual(self.run_script('claude.sh', '--hook'), '')
 
