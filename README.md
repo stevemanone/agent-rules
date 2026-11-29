@@ -47,7 +47,7 @@ Every channel can make the change itself (tested end to end on 28 Nov 2026, PRs 
 
 - **A new Mac:** clone this repo to `~/agent-rules`. Make `~/.claude/CLAUDE.md` import `@~/.claude/rules-version.md` and `@~/agent-rules/RULES.md`. Add this SessionStart hook to `~/.claude/settings.json`: `git -C ~/agent-rules pull -q --ff-only >/dev/null 2>&1; bash ~/agent-rules/setup/mac.sh >/dev/null 2>&1; exit 0`. Add `project_doc_max_bytes = 98304` at the top of `~/.codex/config.toml`, then run `bash ~/agent-rules/setup/mac.sh` once.
 
-- **A new repo:** the "New projects" rule in `RULES.md` lists every step: the GitHub repo, `AGENTS.md` started from `templates/AGENTS.md` (rules, project facts, docs index) with `docs/architecture.md` from `templates/docs/`, a `CLAUDE.md` containing `@AGENTS.md`, both GitHub apps, the Codex cloud environment above, and the setup line for any non-Default Claude environment. Claude Code on the Mac can do all of it. The other channels hand the user the steps they can't do, such as creating the repo in the cloud and settings that need a browser.
+- **A new repo:** the "New projects" rule in `RULES.md` lists every step: the GitHub repo, automatic deletion of merged branches, `AGENTS.md` started from `templates/AGENTS.md` (rules, project facts, docs index) with `docs/architecture.md` from `templates/docs/`, a `CLAUDE.md` containing `@AGENTS.md`, both GitHub apps, the Codex cloud environment above, and the setup line for any non-Default Claude environment. Claude Code on the Mac can do all of it. The other channels hand the user the steps they can't do, such as creating the repo in the cloud and settings that need a browser.
 
 ## Templates and modules
 
