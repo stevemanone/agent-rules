@@ -1,5 +1,3 @@
-Shared rules version: 2026-11-28 23:36 UTC
-
 # Steve's shared rules for AI agents (Claude Code and Codex)
 
 These apply to every project. Steve is the user; the agent is whichever AI is reading this.
