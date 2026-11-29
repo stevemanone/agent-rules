@@ -171,3 +171,4 @@ Applies to every reply that follows a request where files, code or config were c
 
 - Test line added from Claude Code on the Mac.
 - Test line added from Codex on the Mac.
+- Test line added from Claude Code cloud.
