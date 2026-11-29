@@ -1,4 +1,5 @@
 """Runs setup/claude.sh and setup/codex.sh against a throwaway rules repo."""
+import json
 import os
 import subprocess
 import tempfile
@@ -86,6 +87,43 @@ class SetupTest(unittest.TestCase):
         output = self.run_script('claude.sh', **self.offline())
         self.assertEqual(len(output.splitlines()), 1)
         self.assertIn('over 7 days old', output)
+
+    def test_claude_setup_adds_the_session_hook_once_and_keeps_settings(self):
+        settings = self.home / '.claude' / 'settings.json'
+        settings.parent.mkdir()
+        settings.write_text('{"theme": "dark"}')
+        self.run_script('claude.sh')
+        self.run_script('claude.sh')
+        data = json.loads(settings.read_text())
+        self.assertEqual(data['theme'], 'dark')
+        commands = [h['command'] for g in data['hooks']['SessionStart'] for h in g['hooks']]
+        self.assertEqual(len(commands), 1)
+        self.assertIn('setup/claude.sh | bash -s -- --hook', commands[0])
+
+    def test_claude_hook_is_silent_while_the_loaded_copy_is_current(self):
+        self.run_script('claude.sh')
+        self.assertEqual(self.run_script('claude.sh', '--hook'), '')
+
+    def test_claude_hook_prints_changed_rules_and_refreshes_the_copy(self):
+        self.run_script('claude.sh')
+        (self.source / 'RULES.md').write_text(RULES + '- Rule two.\n')
+        git(self.source, 'commit', '-qam', 'more rules')
+        output = self.run_script('claude.sh', '--hook')
+        self.assertIn('replaces the copy loaded at session start', output)
+        self.assertIn('- Rule two.', output)
+        self.assertIn('- Rule two.', (self.home / '.claude' / 'CLAUDE.md').read_text())
+        self.assertEqual(self.run_script('claude.sh', '--hook'), '')
+
+    def test_claude_hook_ignores_commits_that_leave_the_rules_alone(self):
+        self.run_script('claude.sh')
+        (self.source / 'README.md').write_text('Docs.\n')
+        git(self.source, 'add', '.')
+        git(self.source, 'commit', '-qm', 'docs')
+        self.assertEqual(self.run_script('claude.sh', '--hook'), '')
+
+    def test_claude_hook_offline_is_silent(self):
+        self.run_script('claude.sh')
+        self.assertEqual(self.run_script('claude.sh', '--hook', **self.offline()), '')
 
     # Codex
 
