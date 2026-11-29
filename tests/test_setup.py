@@ -172,6 +172,29 @@ class SetupTest(unittest.TestCase):
         output = self.run_script('codex.sh', cwd=self.home)
         self.assertIn('not a git checkout', output)
 
+    # Mac
+
+    def test_mac_writes_version_line_and_codex_rules(self):
+        self.assertEqual(self.run_script('mac.sh', AGENT_RULES_DIR=str(self.source)), '')
+        version = (self.home / '.claude' / 'rules-version.md').read_text()
+        self.assertRegex(version, r'\ARules version: [0-9a-f]{7,}, \d{4}-\d{2}-\d{2}\n\Z')
+        codex = (self.home / '.codex' / 'AGENTS.md').read_text()
+        self.assertEqual(codex, version + '\n# Shared rules\n\n- Rule one.\n')
+
+    def test_mac_replaces_a_symlinked_codex_file_without_touching_its_target(self):
+        target = self.tmp / 'elsewhere.md'
+        target.write_text('Keep me.\n')
+        (self.home / '.codex').mkdir()
+        (self.home / '.codex' / 'AGENTS.md').symlink_to(target)
+        self.run_script('mac.sh', AGENT_RULES_DIR=str(self.source))
+        self.assertEqual(target.read_text(), 'Keep me.\n')
+        self.assertIn('- Rule one.', (self.home / '.codex' / 'AGENTS.md').read_text())
+
+    def test_mac_without_a_clone_does_nothing(self):
+        self.assertEqual(self.run_script('mac.sh', AGENT_RULES_DIR=str(self.tmp / 'gone')), '')
+        self.assertFalse((self.home / '.claude').exists())
+        self.assertFalse((self.home / '.codex').exists())
+
 
 if __name__ == '__main__':
     unittest.main()
