@@ -188,7 +188,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - A repo's `AGENTS.md` holds only rules, the project-facts block and an index of `docs/`. New project knowledge goes in the `docs/` file whose subject it fits. When it fits none, the agent creates a new file named for the subject and adds a line for it to the index.
 
-- The index has a soft limit of 5 files. When the agent's new file brings it to 5 or more, the agent still creates the file and tells the user in its reply, so they can decide whether to merge or reorganize the docs.
+- The index has a soft limit of 10 files. When the agent's new file brings it to 10 or more, the agent still creates the file and tells the user in its reply, so they can decide whether to merge or reorganize the docs.
 
 - When a change makes something an existing doc says no longer true, the agent corrects the doc in the same pull request.
 
