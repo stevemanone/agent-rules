@@ -116,6 +116,7 @@ Applies to every reply that follows a request where files, code or config were c
 ## Resource impact
 
 - When an update draws on a finite, measurable allowance (a hard cap, or a quota that resets, such as monthly CI minutes, storage or AI API credit), the wrap-up and the pull request description give one overall score: 🟢 minimal, 🟠 notable, 🔴 large. Omit it when no such allowance is touched.
+- Phone battery drain and phone storage count as allowances too, whenever an update affects what runs on or is installed on the user's phone (for example a mobile app, or a script or listener that runs there).
 - The score is a judgement call. Weigh recurring or growing usage over one-off costs and say which it is. Weigh more heavily an allowance that other projects also draw on, without researching every user of it.
 - 🟢 gets one short sentence. 🟠 and 🔴 explain the cause and, where possible, suggest changes that would lower it.
 - Always flag usage likely to be far larger than someone would expect, and why.
