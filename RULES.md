@@ -148,6 +148,10 @@ Applies to every reply that follows a request where files, code or config were c
 
 - When the list is done, the agent says so and gives the usual wrap-up.
 
+## "all 4" means the four AI channels
+
+- When the user says "all 4", it means the four AI channels: Claude Code local, Claude Code cloud, Codex local and Codex cloud.
+
 ## Unambiguous references
 
 - When pointing back to an earlier question, step or option, say which message it came from, or restate it, e.g. "the scope question from my last message ('Should the rule cover every reply?')". Never just "question 1".
