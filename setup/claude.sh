@@ -9,15 +9,26 @@
 # It never fails the session. If the download fails it stays silent while a
 # copy under a week old exists, and prints one line otherwise.
 #
+# Claude caches an environment's setup result, so a new session can start
+# with rules from an earlier session. The setup run therefore also adds a
+# SessionStart hook to ~/.claude/settings.json that runs this script with
+# --hook. That mode prints nothing while the loaded copy is current. When
+# RULES.md has changed since, it prints the current rules, which Claude adds
+# to the session in place of the stale copy.
+#
 # Overrides, used by the tests:
 #   AGENT_RULES_SOURCE  git URL or path of the rules repo
 #   AGENT_RULES_RAW     URL of RULES.md for the no-git fallback
 #   AGENT_RULES_TARGET  file to write
+#   AGENT_RULES_SCRIPT  URL of this script, for the hook command
+#   CLAUDE_SETTINGS     settings file that gets the hook
 set -u
 
 SOURCE="${AGENT_RULES_SOURCE:-https://github.com/stevemanone/agent-rules}"
 RAW="${AGENT_RULES_RAW:-https://raw.githubusercontent.com/stevemanone/agent-rules/main/RULES.md}"
 TARGET="${AGENT_RULES_TARGET:-$HOME/.claude/CLAUDE.md}"
+SCRIPT_URL="${AGENT_RULES_SCRIPT:-https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/claude.sh}"
+SETTINGS="${CLAUDE_SETTINGS:-$HOME/.claude/settings.json}"
 MAX_AGE_DAYS=7
 
 # Writes the stamped rules to the file named by $1. Returns non-zero when the
@@ -49,7 +60,45 @@ fresh() {
   [ -s "$1" ] && [ -n "$(find "$1" -mtime "-$MAX_AGE_DAYS" 2>/dev/null)" ]
 }
 
+# Adds the SessionStart hook that runs this script with --hook, once.
+install_hook() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  HOOK_CMD="curl -fsSL --max-time 20 $SCRIPT_URL | bash -s -- --hook || true" \
+  SETTINGS="$SETTINGS" python3 - <<'PY' 2>/dev/null || true
+import json, os
+path, cmd = os.environ['SETTINGS'], os.environ['HOOK_CMD']
+try:
+    with open(path) as f:
+        data = json.load(f)
+except FileNotFoundError:
+    data = {}
+groups = data.setdefault('hooks', {}).setdefault('SessionStart', [])
+if not any('setup/claude.sh' in h.get('command', '') for g in groups for h in g.get('hooks', [])):
+    groups.append({'hooks': [{'type': 'command', 'command': cmd, 'timeout': 30}]})
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    with open(path, 'w') as f:
+        json.dump(data, f, indent=2)
+        f.write('\n')
+PY
+}
+
+# --hook: print the current rules only when they differ from the loaded copy.
+if [ "${1:-}" = "--hook" ]; then
+  tmp="$(mktemp)" || exit 0
+  # Compare everything below the version line, so commits that don't touch
+  # RULES.md stay silent.
+  if fetch_rules "$tmp" && ! cmp -s <(tail -n +2 "$tmp") <(tail -n +2 "$TARGET" 2>/dev/null); then
+    printf "Steve's shared rules changed after this environment's setup was cached. This current version replaces the copy loaded at session start:\n\n"
+    cat "$tmp"
+    mv -f "$tmp" "$TARGET" 2>/dev/null || rm -f "$tmp"
+  else
+    rm -f "$tmp"
+  fi
+  exit 0
+fi
+
 mkdir -p "$(dirname "$TARGET")" 2>/dev/null
+install_hook
 if fetch_rules "$TARGET.new" && mv -f "$TARGET.new" "$TARGET"; then
   exit 0
 fi

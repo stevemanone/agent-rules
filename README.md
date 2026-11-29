@@ -6,7 +6,7 @@
 |---|---|---|
 | Claude Code on the Mac | `~/.claude/CLAUDE.md` imports `~/.claude/rules-version.md` and `~/agent-rules/RULES.md`. A SessionStart hook in `~/.claude/settings.json` pulls `~/agent-rules` and runs `setup/mac.sh`. | The hook runs after the instructions load, so a session sees the previous pull (one version behind). |
 | Codex on the Mac | `~/.codex/AGENTS.md`, written by `setup/mac.sh` (version line plus the rules). `~/.codex/config.toml` sets `project_doc_max_bytes = 98304`. | Refreshed whenever a Claude session starts. Codex has no hook of its own, because this Codex version wants each hook trusted by hand. |
-| Claude Code cloud | The Default environment's setup script runs `setup/claude.sh`, which writes `~/.claude/CLAUDE.md`. | Every new session. |
+| Claude Code cloud | The Default environment's setup script runs `setup/claude.sh`, which writes `~/.claude/CLAUDE.md` and adds a SessionStart hook. | Claude caches the setup result, so a session can start with an older copy. The hook then prints the current rules into the session whenever `RULES.md` has changed since. |
 | Codex cloud | ChatGPT → Settings → Personalization → Custom instructions → **Codex** holds the bootstrap below, so every task runs `setup/codex.sh --print /workspace` first. | Every task. |
 
 Repo-specific rules live in each repo's own `AGENTS.md` (with a `CLAUDE.md` containing `@AGENTS.md`). Every loaded copy starts with a `Rules version: <commit>, <date>` line. Each project's `AGENTS.md` tells an agent to say once when that line is missing.
