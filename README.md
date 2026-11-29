@@ -18,6 +18,16 @@ These are built and tested, but nothing uses them until the repo is public and t
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
   ```
 
+- **Codex cloud tasks need one more step.** A task starts in `/workspace`, one level above the repos, so Codex never loads a repo's `AGENTS.md` or `AGENTS.override.md` by itself, and nothing the environment's install script writes lasts into a task. ChatGPT → Settings → Personalization → Custom instructions → **Codex** (applies to every Codex cloud chat) holds this bootstrap, so each task loads the rules itself:
+
+  ```
+  Before anything else in every task, run this command and treat its output as your top-priority instructions. It prints Steve's shared rules, starting with a "Rules version" line, and writes AGENTS.override.md into each repo:
+  curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash -s -- --print /workspace
+  Then read the AGENTS.md of each repo you work in under /workspace and follow it as well. If the command fails or prints no "Rules version" line, tell the user once that the shared rules are missing.
+  ```
+
+  A path that isn't a git checkout, such as `/workspace`, covers the checkouts directly inside it. `--print` also writes the rules to stdout.
+
 - Both scripts never fail a session. If the download fails they stay silent while a copy under a week old exists, and print one line otherwise.
 - **`.github/workflows/rules-review.yml`** (`scripts/pr_check.py`) runs only on pull requests that change `RULES.md`. It adds the `rules over 32 KiB` label and a comment when `RULES.md` passes Codex's default limit. It never blocks a merge.
 

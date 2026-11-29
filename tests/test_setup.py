@@ -172,6 +172,31 @@ class SetupTest(unittest.TestCase):
         output = self.run_script('codex.sh', cwd=self.home)
         self.assertIn('not a git checkout', output)
 
+    def test_codex_covers_checkouts_inside_a_workspace_folder(self):
+        workspace = self.tmp / 'workspace'
+        repos = []
+        for name in ('one', 'two'):
+            repo = workspace / name
+            repo.mkdir(parents=True)
+            git(repo, 'init', '-q')
+            (repo / 'AGENTS.md').write_text(f'Rules for {name}.\n')
+            repos.append(repo)
+        (workspace / 'scratch').mkdir()
+        self.assertEqual(self.run_script('codex.sh', str(workspace)), '')
+        for name, repo in zip(('one', 'two'), repos):
+            text = (repo / 'AGENTS.override.md').read_text()
+            self.assertIn('- Rule one.', text)
+            self.assertIn(f'Rules for {name}.', text)
+        self.assertFalse((workspace / 'AGENTS.override.md').exists())
+
+    def test_codex_print_writes_the_stamped_rules_to_stdout(self):
+        result = subprocess.run(['bash', str(SETUP / 'codex.sh'), '--print', str(self.project())],
+                                cwd=self.tmp, env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, '')
+        self.assertRegex(result.stdout, r'\ARules version: [0-9a-f]{7,}, \d{4}-\d{2}-\d{2}\n')
+        self.assertIn('- Rule one.', result.stdout)
+
     # Mac
 
     def test_mac_writes_version_line_and_codex_rules(self):
