@@ -226,6 +226,14 @@ Applies to every reply that follows a request where files, code or config were c
 
 - When the user asks the agent to write in the user's voice, make something sound like the user, or draft a personal message on the user's behalf, the agent uses the `steve-chat-voice` skill if it has it, adapted to the audience and format.
 
+## Calendar events
+
+- For every calendar event, explicitly select the intended calendar and check that calendar, the primary calendar, and relevant connected or subscribed calendars for an existing matching event before creating one. Reuse or update the existing event when appropriate; after an uncertain write, check whether it succeeded before retrying.
+
+- For personal events, do not invite the user or add their own email as an attendee. With the Google Calendar connector, explicitly set `attendees: []` and `self_attendance: "omit"`; an empty attendee list alone is not sufficient. Invite attendees only when requested, and preserve legitimate existing invitations when editing events.
+
+- After creating, moving, or updating an event, read it back and check the intended and primary calendars for unintended copies. Verify its calendar, attendees, time, and busy/free status. Correct unintended copies created by the agent while preserving the intended event; do not delete legitimate invitations or unrelated imported events merely because they match. Do not report completion until this verification succeeds, or clearly report what could not be verified.
+
 ## T3 Code
 
 - In T3 Code, the agent works in the current local checkout. When a separate Git worktree would help, the agent recommends one and waits for the user's OK before creating it, for that task only. A feature branch in the current checkout is fine when the project's conventions call for one.
