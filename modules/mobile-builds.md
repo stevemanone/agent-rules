@@ -13,7 +13,6 @@ App changes collect into one phone update instead of one per change.
 - **Building.** When the user says "build" (the trigger word is "build" only; "proceed" or `` ` `` don't start a build), run the repo's release workflow on `main`, wait for the run, and check that its publishing steps succeeded before saying the update is ready.
   - On the Mac: `gh workflow run <workflow> --ref main`.
   - Claude Code cloud: start the workflow with the GitHub tools (`actions_run_trigger`).
-  - Codex cloud can't start workflows (its GitHub connector has no `workflow_dispatch`; tested 29 Nov 2026), so it hands the build to the user, marked 👨, with exact steps (GitHub → the repo → Actions → the release workflow → Run workflow on `main`), or suggests saying "build" in another channel.
 - **Urgent fixes go out at once.** If a change fixes the in-app updater itself, or something that stops the user using the app, build straight after merging it, without waiting for "build", and say so.
 - **After a build,** tell the user the published version and the exact phone taps for the repo's update route. Don't default to USB, ADB, pairing or manual APK downloads; use a fallback only if the normal route fails or the user asks.
 - Publishing an update is not confirmation that it is installed. Keep the phone installation in an open issue labelled `needs owner` until the user confirms it, then close it. Preserve the installed app and its data: never uninstall it to update.

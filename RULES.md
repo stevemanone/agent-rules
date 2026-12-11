@@ -1,4 +1,4 @@
-# Steve's shared rules for AI agents (Claude Code and Codex)
+# Steve's shared rules for AI agents (Claude Code)
 
 These apply to every project. Steve is the user; the agent is whichever AI is reading this.
 
@@ -26,7 +26,7 @@ These apply to every project. Steve is the user; the agent is whichever AI is re
 
 - Before writing a rule, the agent reads all of `RULES.md`, plus the repo's `AGENTS.md` for a repo rule. On a conflict or duplicate it stops, quotes both rules to the user and asks. It never rewords an existing rule on its own.
 
-- The agent edits the rule where it lives: `RULES.md` in `stevemanone/agent-rules` for a shared rule, the repo's own `AGENTS.md` for a repo rule. It does this through a pull request that it merges itself, then quotes the exact text it added or changed in its reply. If `RULES.md` is now over 32 KiB, it says so.
+- The agent edits the rule where it lives: `RULES.md` in `stevemanone/agent-rules` for a shared rule, the repo's own `AGENTS.md` for a repo rule. It does this through a pull request that it merges itself, then quotes the exact text it added or changed in its reply.
 
 - When a rule is removed or changed, the agent also updates or removes any copy of the old version it can reach: agent memory and the repo's own `AGENTS.md`.
 
@@ -118,7 +118,7 @@ Applies to every reply that follows a request where files, code or config were c
 - When an update draws on one of the allowances below, the wrap-up and the pull request description give one overall score: 🟢 minimal, 🟠 notable, 🔴 large. Omit it when none is touched.
 - The allowances tracked:
   - **GitHub:** Actions minutes for private repos (2,000 Linux minutes a month, shared by all of them) and Actions storage (artifacts, caches and packages).
-  - **AI usage:** Claude plan usage limits (the 5-hour and weekly windows, shared by every Claude session, including scheduled tasks), ChatGPT plan usage limits for Codex, and Anthropic and OpenAI API credit.
+  - **AI usage:** Claude plan usage limits (the 5-hour and weekly windows, shared by every Claude session, including scheduled tasks), and Anthropic and OpenAI API credit.
   - **Supabase (free plan):** database size, file storage, bandwidth and Edge Function invocations.
   - **Vercel (Hobby plan):** build minutes, bandwidth and function usage.
   - **ntfy.sh (free, no account):** messages a day.
@@ -156,10 +156,6 @@ Applies to every reply that follows a request where files, code or config were c
 
 - When the list is done, the agent says so and gives the usual wrap-up.
 
-## "all 4" means the four AI channels
-
-- When the user says "all 4", it means the four AI channels: Claude Code local, Claude Code cloud, Codex local and Codex cloud.
-
 ## Unambiguous references
 
 - When pointing back to an earlier question, step or option, say which message it came from, or restate it, e.g. "the scope question from my last message ('Should the rule cover every reply?')". Never just "question 1".
@@ -180,8 +176,6 @@ Applies to every reply that follows a request where files, code or config were c
 
 - On the Mac, after merging, it brings the local `main` checkout up to date with `git pull --ff-only`.
 
-- Codex cloud, whose `gh` has no login, opens pull requests, reads their checks and merges them through Codex's GitHub connector.
-
 - This rule counts as the user asking for the pull request and the merge.
 
 ## Repo instructions and docs
@@ -198,7 +192,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - When the user asks for a new repo, the agent works through every step below. When it can't do a step itself (no browser, or no rights to create GitHub repos), it hands that step to the user, marked 👨, with exact instructions, then checks it where it can. The exact setup lines are in the README of `stevemanone/agent-rules`.
 
-- **The GitHub repo.** On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`. Codex cloud asks the user to start a task in the new repo's environment.
+- **The GitHub repo.** On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`.
 
 - **Merged branches.** The repo's "Automatically delete head branches" setting is turned on, so GitHub deletes each pull request's branch when it merges. On the Mac the agent runs `gh repo edit <owner>/<repo> --delete-branch-on-merge`. Cloud sessions can't change repo settings, so there the agent hands it to the user: github.com → the repo → Settings → General → Pull Requests → tick "Automatically delete head branches".
 
@@ -206,9 +200,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - **Native mobile app.** If the user says it is one, the agent also follows "Native mobile apps" below.
 
-- **GitHub apps.** The repo is selected in the Claude GitHub App (github.com/apps/claude/installations/select_target) and in the ChatGPT Codex Connector app, wherever either one is installed on selected repos only.
-
-- **Codex cloud environment** (chatgpt.com → Settings → Codex Cloud): one for the repo, with public internet access on and the shared-rules setup line as its install script.
+- **GitHub app.** The repo is selected in the Claude GitHub App (github.com/apps/claude/installations/select_target), when it is installed on selected repos only.
 
 - **Claude Code cloud.** The Default environment already loads the rules. Any other environment the repo uses needs the shared-rules setup line in its setup script.
 
