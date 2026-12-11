@@ -1,5 +1,7 @@
 # Rules sync review and redesign plan (28 Nov 2026)
 
+> **Note (added 11 Dec 2026):** Codex was dropped on 11 Dec 2026, on the Macs and in the cloud (#65). Everything below about Codex, "all 4" channels and the 32 KiB size check is history. The current setup is in the [README](../README.md).
+
 This document records a long planning conversation between Steve and Claude on 28 Nov 2026. It covers what was found, what was researched, and every decision made. It is written so that an agent, or Steve, can pick the work up days later with no memory of the conversation. Start here, then work through the open issues in this repo.
 
 - Full verbatim copies of the issues the discussion lived in: [`docs/archive/open-work.md`](archive/open-work.md).
