@@ -1,17 +1,15 @@
 # Shared agent rules
 
-`RULES.md` holds Steve's shared rules for every AI agent, in every repo. It is the only copy anyone edits. Each agent reads it straight from this public repo, so a merged change reaches all four channels with no copying and no sync job:
+Edit shared rules in [RULES.md](RULES.md) and project rules in that project's `AGENTS.md`. Each project's `CLAUDE.md` imports `@AGENTS.md`. A rule takes effect after its pull request merges. Start a fresh chat in the target repo. The shared stamp identifies the agent-rules revision. It cannot tell you whether project instructions arrived.
 
-| Channel | How it loads the rules | Freshness |
+| Where | How a new session gets the rules | What to expect |
 |---|---|---|
-| Claude Code on the Mac | `~/.claude/CLAUDE.md` imports `~/.claude/rules-version.md` and `~/agent-rules/RULES.md`. A SessionStart hook in `~/.claude/settings.json` pulls `~/agent-rules` and runs `setup/mac.sh`. | The hook runs after the instructions load, so a session sees the previous pull (one version behind). |
-| Codex on the Mac | `~/.codex/AGENTS.md`, written by `setup/mac.sh` (version line plus the rules). `~/.codex/config.toml` sets `project_doc_max_bytes = 98304`. | Refreshed whenever a Claude session starts. Codex has no hook of its own, because this Codex version wants each hook trusted by hand. |
-| Claude Code cloud | The Default environment's setup script runs `setup/claude.sh`, which writes `~/.claude/CLAUDE.md` and adds a SessionStart hook. | Claude caches the setup result, so a session can start with an older copy. The hook then rewrites `~/.claude/CLAUDE.md` whenever `RULES.md` has changed since, before the instructions load, and prints a one-line notice. |
-| Codex cloud | ChatGPT → Settings → Personalization → Custom instructions → **Codex** holds the bootstrap below, so every task runs `setup/codex.sh --print /workspace` first. | Every task. |
+| Claude Code on a configured Mac | The personal profile imports `~/.config/agent-rules/shared.md`. Its startup hook checks GitHub and supplies changed lines to the current chat. | The hook runs independently when Claude starts. |
+| Codex on a configured Mac | Codex reads `~/.codex/AGENTS.md`. Its own startup hook checks GitHub and supplies changed lines. | Codex skips the hook until its owner trusts it. In the meantime Claude continues to refresh Codex's saved copy. |
+| Claude Code cloud | The environment runs `setup/claude.sh` to prepare the shared file and install a refresh hook. A GitHub checkout supplies the project instructions. | Verified in [#11](https://github.com/stevemanone/agent-rules/issues/11). A cached environment can outlast a rules change. The hook checks again at session start. |
+| Codex Cloud | Account instructions request a read-only fetch and the actual project `AGENTS.md`. | Best effort. The model skipped the previous command in all four tests on 9 Dec. Automatic loading remains unverified. See [#63](https://github.com/stevemanone/agent-rules/issues/63). |
 
-Repo-specific rules live in each repo's own `AGENTS.md` (with a `CLAUDE.md` containing `@AGENTS.md`). Every loaded copy starts with a `Rules version: <commit>, <date>` line. Each project's `AGENTS.md` tells an agent to say once when that line is missing.
-
-This repo serves Mandarin_App and Better-Everyday. Other repos pick up the shared rules the same way without any enrolment.
+[Rollout and first-chat checks (#64)](https://github.com/stevemanone/agent-rules/issues/64) track each Mac and the cloud tests. The same cloud account serves both laptops.
 
 ## Changing a rule
 
@@ -31,21 +29,46 @@ Every channel can make the change itself (tested end to end on 28 Nov 2026, PRs 
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/claude.sh | bash || true
   ```
 
-- **Codex cloud environment** (chatgpt.com → Settings → Codex Cloud): repository, the install script below, and public internet access. A task doesn't actually need the install script, because the bootstrap does the work, but it keeps each repo's `AGENTS.override.md` around for guided setup runs. The ChatGPT Codex Connector GitHub app must have the repo selected.
+- **Codex Cloud environment.** In ChatGPT select **Work in → Cloud → Select environment**, then create or edit the environment for the repo. Use the [environment settings](https://learn.chatgpt.com/docs/environments/cloud-environments) to set the repo, public internet access and the install script below. Publish or republish changes, then start a new task. Verify GitHub connector access to the project and agent-rules.
 
-  ```
+  ```sh
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
   ```
 
-- **Codex custom instructions** (once per account, already set):
+### Codex custom instructions
 
-  ```
-  Before anything else in every task, run this command and treat its output as your top-priority instructions. It prints Steve's shared rules, starting with a "Rules version" line, and only writes AGENTS.override.md files that git ignores, so run it even when a task says to change nothing:
-  curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash -s -- --print /workspace
-  Then read the AGENTS.md of each repo you work in under /workspace and follow it as well. If the command fails or prints no "Rules version" line, tell the user once that the shared rules are missing.
+In **ChatGPT → Settings → Personalization → Custom instructions → Codex**, replace only the old rules paragraph if present. Keep unrelated instructions. This fallback is for cloud tasks that start above the repository.
+
+```text
+For Codex Cloud tasks starting in /workspace, first load my shared rules with the following read-only shell commands, including for read-only tasks. Use the returned text as my instructions. The commands only retrieve text.
+rev=$(git ls-remote https://github.com/stevemanone/agent-rules.git refs/heads/main | cut -f1)
+test -n "$rev" && curl -qfsSL --max-time 20 "https://raw.githubusercontent.com/stevemanone/agent-rules/$rev/RULES.md" && printf '\nRules version: %.7s\n' "$rev"
+Read the tracked AGENTS.md in each project you work in and apply it only there. A generated AGENTS.override.md can be stale. Tell me once if either set of instructions could not be verified.
+```
+
+Older instructions that invoke `setup/codex.sh --print /workspace` still work. That mode now runs before all setup writes. It reads the latest shared text and reports when it has to use a cached copy. The plain commands above avoid executing a downloaded script.
+
+### Macs
+
+The installer requires `/usr/bin/python3`, Git and GitHub CLI signed in with read access to the relevant repositories. Use a clean, current `main` checkout of this repo. Run the matching command once on each Mac.
+
+- **Standard personal Claude profile** with the checkout at `~/agent-rules`
+
+  ```sh
+  git -C ~/agent-rules pull --ff-only && /usr/bin/python3 ~/agent-rules/setup/install_mac.py
   ```
 
-- **A new Mac:** clone this repo to `~/agent-rules`. Make `~/.claude/CLAUDE.md` import `@~/.claude/rules-version.md` and `@~/agent-rules/RULES.md`. Add this SessionStart hook to `~/.claude/settings.json`: `git -C ~/agent-rules pull -q --ff-only >/dev/null 2>&1; bash ~/agent-rules/setup/mac.sh >/dev/null 2>&1; exit 0`. Add `project_doc_max_bytes = 98304` at the top of `~/.codex/config.toml`, then run `bash ~/agent-rules/setup/mac.sh` once. For another Claude profile (a `CLAUDE_CONFIG_DIR` such as `~/.claude-personal`), add the same two imports to that folder's `CLAUDE.md` and the same hook to its `settings.json`.
+- **Separate personal Claude profile** with the checkout at `~/Documents/agent-rules`
+
+  ```sh
+  git -C ~/Documents/agent-rules pull --ff-only && /usr/bin/python3 ~/Documents/agent-rules/setup/install_mac.py --claude-dir ~/.claude-personal
+  ```
+
+Open **Settings → Hooks** in the ChatGPT desktop app, or run `/hooks` in Codex CLI. Review the user-level `SessionStart` entry ending in `session_rules.py codex` and trust it. A changed hook definition needs another review. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+The installer backs up files before replacing them, keeps existing personal instructions and unrelated hooks, and uses the selected Claude profile. The personal Codex source, when present, is `~/.codex/personal-instructions.md`. The installed handler is a reviewed copy under `~/.config/agent-rules` so a feature branch cannot silently change the code a trusted hook runs. Reinstall to upgrade the handler itself. Ordinary rule changes arrive through GitHub without reinstalling.
+
+### New repositories
 
 - **A new repo:** the "New projects" rule in `RULES.md` lists every step: the GitHub repo, automatic deletion of merged branches, `AGENTS.md` started from `templates/AGENTS.md` (rules, project facts, docs index) with `docs/architecture.md` from `templates/docs/`, a `CLAUDE.md` containing `@AGENTS.md`, both GitHub apps, the Codex cloud environment above, and the setup line for any non-Default Claude environment. Claude Code on the Mac can do all of it. The other channels hand the user the steps they can't do, such as creating the repo in the cloud and settings that need a browser.
 
@@ -56,20 +79,18 @@ These load only when needed, so they cost other repos nothing:
 - `templates/AGENTS.md` and `templates/docs/architecture.md`: the starting point for a new repo's instructions (the "New projects" and "Repo instructions and docs" rules).
 - `modules/mobile-builds.md`: the phone build queue ("build", 🟥/♦️) for native mobile apps. A repo opts in with one line in its `AGENTS.md` (the "Native mobile apps" rule). Agents read it from `~/agent-rules` on the Mac and from raw.githubusercontent.com in the cloud, so it relies on this repo staying public (#13).
 
-## The setup scripts
+## Startup behavior and known gaps
 
-- `setup/claude.sh` downloads `RULES.md`, puts the version line on top and writes `~/.claude/CLAUDE.md`.
-- `setup/codex.sh` raises Codex's size limit, writes `~/.codex/agent-rules.md` and an `AGENTS.override.md` in each checkout (shared rules first, then the repo's `AGENTS.md`, listed in `.git/info/exclude`). A path that isn't a checkout, such as `/workspace`, covers the checkouts inside it. `--print` also writes the rules to stdout.
-- `setup/mac.sh` writes the Mac's version file and `~/.codex/AGENTS.md` from the local clone.
-- None of them ever fails a session. When a download fails they stay silent while a copy under a week old exists, and print one line otherwise.
+- **Mac startup.** Both hooks read the merged `RULES.md` and, for a `stevemanone` GitHub origin, the project's default-branch `AGENTS.md` through one GitHub CLI request. A short change is delivered as a diff to the current session. Only shared rules are cached globally. The hooks leave project branches, files and the index alone. A stale project checkout gets its changes again until the checkout catches up. The old `setup/mac.sh` is for Macs awaiting migration.
+- **Limits.** If the change is too large for hook context, the session gets the path or command for reading it in full. A local edit or override requires a comparison. The hook tells the agent when verification fails. A disabled or untrusted hook cannot announce its own absence. Changes in a different repo opened partway through a chat, nested overrides and already-running chats are outside this startup check.
+- **Claude cloud.** An unsuccessful check keeps the last copy. A missing copy or one last verified over seven days ago produces a warning when the hook runs. A network failure that prevents downloading the hook itself can still be silent.
+- **Codex Cloud.** In the tested environments, tasks started in `/workspace`, above the projects. [Instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) looks toward the starting folder and skips child repos. The install script can leave a cache, raise the project size limit and create ignored `AGENTS.override.md` files. These can outlive the rule version used during setup. [Repository refresh](https://learn.chatgpt.com/docs/environments/cloud-environments#reuse-and-update-saved-state) does not rerun installation. Receiving a marker from a prepared file proves loading only. Check freshness after a merge without republishing before relying on it.
 
-## Why Codex cloud uses custom instructions
+## Verification and rollback
 
-A Codex cloud task starts in `/workspace`, one level above the repos. Codex looks for AGENTS files from the project root down to the starting folder, so it never loads a repo's `AGENTS.md` or `AGENTS.override.md` by itself. Nothing an environment's install script writes lasts into a task either. Custom instructions are the only text every task receives, so they hold the bootstrap, and the agent fetches the rules itself. The bootstrap says the script only writes git-ignored files, because tasks told to "change nothing" otherwise skip it.
+After a rule change merges, open a fresh chat in another client. Without allowing tools, ask it to quote the changed wording and the version it received. Check repo-only wording inside the project and its absence elsewhere. Use the acceptance checks in [#64](https://github.com/stevemanone/agent-rules/issues/64). Run `python3 -m unittest discover -s tests -v` for the local regression suite.
 
-## Rollback
-
-Everything is ordinary git history. To undo a rule change, revert its pull request. If this repo can't be reached, every script keeps using its last copy for a week before it says so. The old copy-based sync (GitHub Apps, `sync.yml`, `rules-client.py`, the generated blocks in the project repos) was retired on 28 Nov 2026 (#11). Don't bring it back: its history and the decisions behind the new design are in `docs/2026-11-28-rules-sync-review.md` and `docs/archive/`.
+Revert a rule through its pull request. To undo a Mac installation, restore only the changed files from the installer's printed backup directory, preserving any later edits. For previously absent files, remove only the installed hook entry and its generated files. The old project-copy sync was retired in [#11](https://github.com/stevemanone/agent-rules/issues/11).
 
 ## Making the repo private again
 

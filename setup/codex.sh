@@ -7,18 +7,15 @@
 #      repo's own AGENTS.md) and hides it from git through .git/info/exclude.
 #      Codex reads AGENTS.override.md in place of AGENTS.md.
 #
-# Codex cloud environment, as both the setup and the maintenance script
-# (one line; run from the repo checkout):
+# Codex Cloud install script (run from the repo checkout):
 #   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
 #
 # To cover other checkouts, pass their paths: ... | bash -s -- /path/one /path/two
 # A path that isn't a git checkout covers the checkouts directly inside it, so
 # `/workspace` covers every repo of a Codex cloud task.
 #
-# --print also writes the stamped shared rules to stdout. Codex cloud tasks
-# start in /workspace, above the repos, so they never load a repo's AGENTS.md
-# or AGENTS.override.md by themselves. The Codex custom instructions in ChatGPT
-# settings tell every task to run this with --print first (see README.md):
+# --print is a separate read-only path for existing cloud custom instructions.
+# It prints just the shared rules. Read each project's own AGENTS.md separately.
 #   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash -s -- --print /workspace
 #
 # It never fails the session. If the download fails it stays silent while a
@@ -38,6 +35,39 @@ CONFIG="$CODEX_DIR/config.toml"
 LIMIT=98304
 MAX_AGE_DAYS=7
 OVERRIDE="AGENTS.override.md"
+
+# Fetch a single revision without touching the checkout, home or Git config.
+# Older account instructions pass /workspace here. Ignore paths in this mode.
+if [ "${1:-}" = "--print" ]; then
+  body="" stamp=""
+  if [ -d "$SOURCE" ]; then
+    stamp="$(git -C "$SOURCE" log -1 --format='%h, %cs' 2>/dev/null)"
+    body="$(git -C "$SOURCE" show HEAD:RULES.md 2>/dev/null)" || body=""
+  elif [ "$SOURCE" = "https://github.com/stevemanone/agent-rules" ]; then
+    sha="$(curl -qfsSL --max-time 10 -H 'Accept: application/vnd.github.sha' \
+      https://api.github.com/repos/stevemanone/agent-rules/commits/main 2>/dev/null)" || sha=""
+    if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+      body="$(curl -qfsSL --max-time 15 "https://raw.githubusercontent.com/stevemanone/agent-rules/$sha/RULES.md" 2>/dev/null)" || body=""
+      stamp="${sha:0:7}, downloaded $(date -u +%Y-%m-%d)"
+    fi
+  fi
+  if [ -z "$body" ]; then
+    body="$(curl -qfsSL --max-time 15 "$RAW" 2>/dev/null)" || body=""
+    stamp="unknown commit, downloaded $(date -u +%Y-%m-%d)"
+  fi
+  if [ -n "$body" ]; then
+    printf 'Rules version: %s\n\n' "$stamp"
+    printf '%s\n' "$body" | awk 'NR == 1 && /^Shared rules version:/ { skip = 1; next }
+      skip && /^[[:space:]]*$/ { next }
+      { skip = 0; print }'
+  elif [ -s "$CACHE" ]; then
+    echo "Shared rules: GitHub unavailable. This cached copy may be stale." >&2
+    cat "$CACHE"
+  else
+    echo "Shared rules: GitHub unavailable and no cached rules found." >&2
+  fi
+  exit 0
+fi
 
 # Writes the stamped rules to the file named by $1. Returns non-zero when the
 # rules can't be downloaded.
@@ -112,12 +142,6 @@ build_override() {
   grep -qxF "/$OVERRIDE" "$exclude" 2>/dev/null || printf '/%s\n' "$OVERRIDE" >> "$exclude"
 }
 
-PRINT=""
-if [ "${1:-}" = "--print" ]; then
-  PRINT=1
-  shift
-fi
-
 mkdir -p "$CODEX_DIR" 2>/dev/null
 raise_limit || echo "Shared rules: could not raise the Codex size limit in $CONFIG." >&2
 
@@ -139,5 +163,4 @@ fi
 for dir in "$@"; do
   build_override "$dir"
 done
-[ -z "$PRINT" ] || cat "$CACHE"
 exit 0
