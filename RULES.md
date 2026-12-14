@@ -198,7 +198,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - When the user asks for a new repo, the agent works through every step below. When it can't do a step itself (no browser, or no rights to create GitHub repos), it hands that step to the user, marked 👨, with exact instructions, then checks it where it can. The exact setup lines are in the README of `stevemanone/agent-rules`.
 
-- **The GitHub repo.** On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`. Codex cloud asks the user to start a task in the new repo's environment.
+- **The GitHub repo.** Create every new GitHub repo as private unless Steve explicitly asks otherwise. On the Mac, the agent creates it with `gh repo create`. A cloud session can only reach repos attached to it, so in the cloud the user creates the repo on github.com. Claude Code cloud then attaches it with `add_repo`. Codex cloud asks the user to start a task in the new repo's environment.
 
 - **Merged branches.** The repo's "Automatically delete head branches" setting is turned on, so GitHub deletes each pull request's branch when it merges. On the Mac the agent runs `gh repo edit <owner>/<repo> --delete-branch-on-merge`. Cloud sessions can't change repo settings, so there the agent hands it to the user: github.com → the repo → Settings → General → Pull Requests → tick "Automatically delete head branches".
 
