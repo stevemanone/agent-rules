@@ -73,6 +73,8 @@ The installer backs up files before replacing them, keeps existing personal inst
 
 ### New repositories
 
+Default to **Private** unless Steve explicitly requests another visibility. On a Mac, use `gh repo create <owner>/<repo> --private`. When handing creation to Steve, specify **Private** in the visibility selector on GitHub. Confirm the visibility before the first push with `gh repo view <owner>/<repo> --json visibility` or the repo's GitHub page.
+
 - **A new repo:** the "New projects" rule in `RULES.md` lists every step: the GitHub repo, automatic deletion of merged branches, `AGENTS.md` started from `templates/AGENTS.md` (rules, project facts, docs index) with `docs/architecture.md` from `templates/docs/`, a `CLAUDE.md` containing `@AGENTS.md`, both GitHub apps, the Codex cloud environment above, and the setup line for any non-Default Claude environment. Claude Code on the Mac can do all of it. The other channels hand the user the steps they can't do, such as creating the repo in the cloud and settings that need a browser.
 
 ## Templates and modules
