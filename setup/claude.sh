@@ -83,19 +83,24 @@ if not any('setup/claude.sh' in h.get('command', '') for g in groups for h in g.
 PY
 }
 
-# --hook: print the current rules only when they differ from the loaded copy.
+# --hook: refresh the stamp on every successful verification. Only changed
+# wording or a missing/stale fallback needs a message in the session.
 if [ "${1:-}" = "--hook" ]; then
-  tmp="$(mktemp)" || exit 0
-  # Compare everything below the version line, so commits that don't touch
-  # RULES.md stay silent.
-  if fetch_rules "$tmp" && ! cmp -s <(tail -n +2 "$tmp") <(tail -n +2 "$TARGET" 2>/dev/null); then
-    mv -f "$tmp" "$TARGET" 2>/dev/null || { rm -f "$tmp"; exit 0; }
-    # Hook output is cut to a few KB, so point at the refreshed file instead
-    # of printing the rules.
-    printf "Steve's shared rules changed after this environment's setup was cached. %s now holds the current version (%s). If the \"Rules version\" line in your loaded instructions differs, read that file now and follow it instead.\n" \
-      "$TARGET" "$(sed -n '1s/^Rules version: //p' "$TARGET")"
-  else
-    rm -f "$tmp"
+  tmp="$(mktemp "$TARGET.XXXXXX" 2>/dev/null)" || tmp=""
+  if [ -n "$tmp" ] && fetch_rules "$tmp"; then
+    changed=0
+    cmp -s <(tail -n +2 "$tmp") <(tail -n +2 "$TARGET" 2>/dev/null) || changed=1
+    if mv -f "$tmp" "$TARGET" 2>/dev/null; then
+      if [ "$changed" = 1 ]; then
+        printf "Steve's shared rules changed. %s now holds the current version (%s). If the loaded version differs, read that file and use it for this session.\n" \
+          "$TARGET" "$(sed -n '1s/^Rules version: //p' "$TARGET")"
+      fi
+      exit 0
+    fi
+  fi
+  if [ -n "$tmp" ]; then rm -f "$tmp"; fi
+  if ! fresh "$TARGET"; then
+    echo "Shared rules refresh failed. Tell Steve once that the copy is missing or over $MAX_AGE_DAYS days old."
   fi
   exit 0
 fi

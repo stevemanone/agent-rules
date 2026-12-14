@@ -122,8 +122,16 @@ class SetupTest(unittest.TestCase):
         git(self.source, 'commit', '-qm', 'docs')
         self.assertEqual(self.run_script('claude.sh', '--hook'), '')
 
-    def test_claude_hook_offline_is_silent(self):
+    def test_claude_hook_offline_is_quiet_only_with_recent_verified_copy(self):
+        self.assertIn('missing', self.run_script('claude.sh', '--hook', **self.offline()))
         self.run_script('claude.sh')
+        self.assertEqual(self.run_script('claude.sh', '--hook', **self.offline()), '')
+        target = self.home / '.claude' / 'CLAUDE.md'
+        before = target.read_text()
+        self.make_old(target)
+        self.assertIn('over 7 days', self.run_script('claude.sh', '--hook', **self.offline()))
+        self.assertEqual(target.read_text(), before)
+        self.assertEqual(self.run_script('claude.sh', '--hook'), '')
         self.assertEqual(self.run_script('claude.sh', '--hook', **self.offline()), '')
 
     # Codex
@@ -229,12 +237,28 @@ class SetupTest(unittest.TestCase):
         self.assertFalse((workspace / 'AGENTS.override.md').exists())
 
     def test_codex_print_writes_the_stamped_rules_to_stdout(self):
-        result = subprocess.run(['bash', str(SETUP / 'codex.sh'), '--print', str(self.project())],
+        project = self.project()
+        exclude = project / '.git' / 'info' / 'exclude'
+        before = exclude.read_bytes() if exclude.exists() else None
+        result = subprocess.run(['bash', str(SETUP / 'codex.sh'), '--print', str(project)],
                                 cwd=self.tmp, env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, '')
         self.assertRegex(result.stdout, r'\ARules version: [0-9a-f]{7,}, \d{4}-\d{2}-\d{2}\n')
         self.assertIn('- Rule one.', result.stdout)
+        self.assertFalse((project / 'AGENTS.override.md').exists())
+        self.assertFalse((self.home / '.codex').exists())
+        self.assertEqual(exclude.read_bytes() if exclude.exists() else None, before)
+
+    def test_codex_read_only_offline_warns_and_preserves_existing_files(self):
+        project = self.project()
+        self.run_script('codex.sh', cwd=project)
+        override = project / 'AGENTS.override.md'
+        override.write_text('Old override.\n')
+        output = self.run_script('codex.sh', '--print', str(project), **self.offline())
+        self.assertIn('may be stale', output)
+        self.assertIn('- Rule one.', output)
+        self.assertEqual(override.read_text(), 'Old override.\n')
 
     # Mac
 
