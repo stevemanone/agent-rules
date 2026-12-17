@@ -108,6 +108,20 @@ class SessionRulesTest(unittest.TestCase):
         self.assertIn("local edits", self.hook("claude"))
         self.assertEqual(self.agents.read_text(), "Pending local edits.\n")
 
+    def test_long_neighbors_do_not_hide_a_short_project_rule(self):
+        neighbor = "Unchanged paragraph. " * 170 + "\n"
+        before = neighbor + "Old instruction.\n" + neighbor
+        self.agents.write_text(before)
+        self.git("commit", "-qam", "Add long paragraphs around the project rule")
+        self.fetch.return_value = OLD, repo(before.replace("Old instruction.", "New instruction."))
+        for client in ("claude", "codex"):
+            with self.subTest(client=client):
+                output = self.hook(client)
+                self.assertIn("-Old instruction.", output)
+                self.assertIn("+New instruction.", output)
+                self.assertNotIn(neighbor, output)
+                self.assertEqual(self.agents.read_text(), before)
+
     def test_oversize_updates_use_whole_files(self):
         self.fetch.return_value = NEW + "new wording\n" * 900, repo("large change\n" * 900)
         output = self.hook("codex")

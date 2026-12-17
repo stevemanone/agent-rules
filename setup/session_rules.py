@@ -129,14 +129,18 @@ def shared_part(text):
 
 
 def change(label, before, after, fallback):
-    if before.splitlines() == after.splitlines():
+    old_lines = before.splitlines()
+    new_lines = after.splitlines()
+    if old_lines == new_lines:
         return ""
-    delta = "\n".join(difflib.unified_diff(before.splitlines(), after.splitlines(),
-                                           fromfile="loaded", tofile="current", n=2, lineterm=""))
-    if len(delta.encode()) > MAX_DIFF_BYTES:
-        return f"{label} changed substantially. Read the complete current file before working. Use {fallback}"
-    return (f"{label} changed. Apply the current wording in this session. "
-            "Discard removed lines (-) and use added lines (+).\n" + delta)
+    # A single unchanged Markdown line can contain an entire paragraph.
+    for context_lines in (2, 1, 0):
+        delta = "\n".join(difflib.unified_diff(
+            old_lines, new_lines, fromfile="loaded", tofile="current", n=context_lines, lineterm=""))
+        if len(delta.encode()) <= MAX_DIFF_BYTES:
+            return (f"{label} changed. Apply the current wording in this session. "
+                    "Discard removed lines (-) and use added lines (+).\n" + delta)
+    return f"{label} changed substantially. Read the complete current file before working. Use {fallback}"
 
 
 def project_update(root, name, repo, client):
