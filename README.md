@@ -29,11 +29,13 @@ Every channel can make the change itself (tested end to end on 28 Nov 2026, PRs 
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/claude.sh | bash || true
   ```
 
-- **Codex Cloud environment.** In ChatGPT select **Work in → Cloud → Select environment**, then create or edit the environment for the repo. Use the [environment settings](https://learn.chatgpt.com/docs/environments/cloud-environments) to set the repo, public internet access and the install script below. Publish or republish changes, then start a new task. Verify GitHub connector access to the project and agent-rules.
+- **Codex Cloud environment.** In ChatGPT select **Work in → Cloud → Select environment**, then create or edit the project's environment. In **Repositories → Manage**, select the new project on `main` and `stevemanone/agent-rules` on `main`. Select each repo once. For a manual handoff, give Steve both full repo names and branches. Verify GitHub connector access to both, enable public internet access and set the install script below.
 
   ```sh
   curl -fsSL https://raw.githubusercontent.com/stevemanone/agent-rules/main/setup/codex.sh | bash || true
   ```
+
+  [Publish the environment](https://learn.chatgpt.com/docs/environments/cloud-environments), confirm the saved repository list and start a fresh task there. Verify that both checkouts are already present under `/workspace` without manually cloning either one. Check for `agent-rules/RULES.md` and, once initialized, the project's `AGENTS.md`. Keep using the read-only lookup below for current rules, since the saved checkouts can lag behind GitHub.
 
 ### Codex custom instructions
 

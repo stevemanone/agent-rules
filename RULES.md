@@ -208,7 +208,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - **GitHub apps.** The repo is selected in the Claude GitHub App (github.com/apps/claude/installations/select_target) and in the ChatGPT Codex Connector app, wherever either one is installed on selected repos only.
 
-- **Codex cloud environment** (chatgpt.com → Settings → Codex Cloud): one for the repo, with public internet access on and the shared-rules setup line as its install script.
+- **Codex cloud environment** (chatgpt.com → Settings → Codex Cloud): one for the repo, with public internet access on and the shared-rules setup line as its install script. Attach the new project repo and `stevemanone/agent-rules`, both on `main`. Include both repo names and branches in any manual handoff. After publishing, verify both checkouts in a fresh task.
 
 - **Claude Code cloud.** The Default environment already loads the rules. Any other environment the repo uses needs the shared-rules setup line in its setup script.
 
