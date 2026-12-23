@@ -84,7 +84,7 @@ Default to **Private** unless Steve explicitly requests another visibility. On a
 These load only when needed, so they cost other repos nothing:
 
 - `templates/AGENTS.md` and `templates/docs/architecture.md`: the starting point for a new repo's instructions (the "New projects" and "Repo instructions and docs" rules).
-- `modules/mobile-builds.md`: the phone build queue ("build", 🟥/♦️) for native mobile apps. A repo opts in with one line in its `AGENTS.md` (the "Native mobile apps" rule). Agents read it from `~/agent-rules` on the Mac and from raw.githubusercontent.com in the cloud, so it relies on this repo staying public (#13).
+- `modules/mobile-builds.md`: the phone build queue ("build", 🟥/♦️) for native mobile apps. A repo opts in with one line in its `AGENTS.md` (the "Native mobile apps" rule). Agents read it from `~/Documents/PROJECTS/agent-rules` on the Mac and from raw.githubusercontent.com in the cloud, so it relies on this repo staying public (#13).
 
 ## Startup behavior and known gaps
 

@@ -212,7 +212,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 - **Merged branches.** The repo's "Automatically delete head branches" setting is turned on, so GitHub deletes each pull request's branch when it merges. On the Mac the agent runs `gh repo edit <owner>/<repo> --delete-branch-on-merge`. Cloud sessions can't change repo settings, so there the agent hands it to the user: github.com → the repo → Settings → General → Pull Requests → tick "Automatically delete head branches".
 
-- **Files.** The agent starts `AGENTS.md` from `templates/AGENTS.md` in `stevemanone/agent-rules` (on the Mac `~/agent-rules/templates/`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/templates/AGENTS.md). It keeps the template's line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing.", fills in the project-facts block, creates `docs/architecture.md` from `templates/docs/architecture.md`, and adds a `CLAUDE.md` containing `@AGENTS.md`.
+- **Files.** The agent starts `AGENTS.md` from `templates/AGENTS.md` in `stevemanone/agent-rules` (on the Mac `~/Documents/PROJECTS/agent-rules/templates/`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/templates/AGENTS.md). It keeps the template's line "If no 'Rules version' line was loaded, tell the user once that the shared rules are missing.", fills in the project-facts block, creates `docs/architecture.md` from `templates/docs/architecture.md`, and adds a `CLAUDE.md` containing `@AGENTS.md`.
 
 - **Native mobile app.** If the user says it is one, the agent also follows "Native mobile apps" below.
 
@@ -226,7 +226,7 @@ Applies to every reply that follows a request where files, code or config were c
 
 ## Native mobile apps
 
-- When the user says a repo is, or is becoming, a native mobile app (one installed as an APK or app-store build, including a wrapped web app), the agent adds this line to the repo's `AGENTS.md` and sets up what that file describes, without being asked separately: "This is a native mobile app: follow `modules/mobile-builds.md` in `stevemanone/agent-rules` (on the Mac `~/agent-rules/modules/mobile-builds.md`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/modules/mobile-builds.md)."
+- When the user says a repo is, or is becoming, a native mobile app (one installed as an APK or app-store build, including a wrapped web app), the agent adds this line to the repo's `AGENTS.md` and sets up what that file describes, without being asked separately: "This is a native mobile app: follow `modules/mobile-builds.md` in `stevemanone/agent-rules` (on the Mac `~/Documents/PROJECTS/agent-rules/modules/mobile-builds.md`, elsewhere https://raw.githubusercontent.com/stevemanone/agent-rules/main/modules/mobile-builds.md)."
 
 ## The user's phone
 
