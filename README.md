@@ -57,10 +57,10 @@ Older instructions that invoke `setup/codex.sh --print /workspace` still work. T
 
 The installer requires `/usr/bin/python3`, Git and GitHub CLI signed in with read access to the relevant repositories. Use a clean, current `main` checkout of this repo. Run the matching command once on each Mac.
 
-- **Standard personal Claude profile** with the checkout at `~/agent-rules`
+- **Standard personal Claude profile** with the checkout at `~/Documents/PROJECTS/agent-rules`
 
   ```sh
-  git -C ~/agent-rules pull --ff-only && /usr/bin/python3 ~/agent-rules/setup/install_mac.py
+  git -C ~/Documents/PROJECTS/agent-rules pull --ff-only && /usr/bin/python3 ~/Documents/PROJECTS/agent-rules/setup/install_mac.py
   ```
 
 - **Separate personal Claude profile** with the checkout at `~/Documents/PROJECTS/agent-rules`
