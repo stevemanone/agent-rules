@@ -168,6 +168,16 @@ Applies to every reply that follows a request where files, code or config were c
 
 - Every commit, merges included, gets a detailed message: a summary line, then a body that explains what changed and why, grouped by area. Never a bare one-line message. For merges, write the message to a file and use `git merge --no-ff -F <file>` (`git merge` doesn't accept `-F -`).
 
+## Mockups for visual changes
+
+- When the user asks for a change that alters an app's UI or look in any way, including a new feature with something to see, the agent shows a mockup first and waits for the user's OK before writing the code. After the OK, it builds and ships as usual.
+
+- The mockup is an image, shown in the chat, of the new design only (no "before" picture). A text description, ASCII sketch or block of code doesn't count. It starts from the app's real current screen, and a phone screen is drawn at the size of the user's phone.
+
+- No mockup is needed when the user spelled out the exact result (e.g. "make this button #2563EB"), for a pure text fix, or for a bug fix that only restores how the screen was meant to look.
+
+- When the user isn't around to approve (a scheduled task, or a request to work through the issues such as "address all the GitHub issues"), the agent picks the best design, builds and ships it without waiting for an OK, and shows the mockup in its wrap-up.
+
 ## Shipping code
 
 - After every turn that changes code or config, the agent ships it without being asked: it branches off the latest `main` (never committing on `main`), runs the repo's checks, commits, pushes, opens a pull request, waits for the pull request's checks to pass, and merges it with a merge commit. It never merges with a failing check. When a check can't run where the agent is (for example no Android SDK in a cloud session), it relies on the pull request's checks and says so.
