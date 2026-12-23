@@ -63,10 +63,10 @@ The installer requires `/usr/bin/python3`, Git and GitHub CLI signed in with rea
   git -C ~/agent-rules pull --ff-only && /usr/bin/python3 ~/agent-rules/setup/install_mac.py
   ```
 
-- **Separate personal Claude profile** with the checkout at `~/Documents/agent-rules`
+- **Separate personal Claude profile** with the checkout at `~/Documents/PROJECTS/agent-rules`
 
   ```sh
-  git -C ~/Documents/agent-rules pull --ff-only && /usr/bin/python3 ~/Documents/agent-rules/setup/install_mac.py --claude-dir ~/.claude-personal
+  git -C ~/Documents/PROJECTS/agent-rules pull --ff-only && /usr/bin/python3 ~/Documents/PROJECTS/agent-rules/setup/install_mac.py --claude-dir ~/.claude-personal
   ```
 
 Open **Settings → Hooks** in the ChatGPT desktop app, or run `/hooks` in Codex CLI. Review the user-level `SessionStart` entry ending in `session_rules.py codex` and trust it. A changed hook definition needs another review. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
